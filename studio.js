@@ -23,6 +23,9 @@ if(change)change.onclick=()=>{
  img.alt=label.textContent;
  q('#step').textContent=img.src.includes('yasmin')?'02 / 02':'01 / 02'
 };
+function buildRequest(subject,name,request,fields) {
+ return [subject,name,request,...fields.filter(field=>field.value.trim()).map(field=>field.label+": "+field.value.trim())].join("\r\n");
+}
 const form=q('form');
 if(form){
  const status=q('#status'),details=q('#draft'),bodyText=q('pre');
@@ -30,12 +33,14 @@ if(form){
  for(const a of document.querySelectorAll('[data-choice]'))a.onclick=()=>{select.selectedIndex=Number(a.dataset.choice);form.oninput()};
  form.onsubmit=async e=>{
  e.preventDefault();
- const name=q('input').value.trim(),request=q('textarea').value.trim();
+ const name=form.querySelector('input[required]').value.trim(),request=form.querySelector('textarea').value.trim();
  if(!name||!request){status.textContent=form.dataset.missing;return}
  const subject='Ayoub Digital ['+src+' / '+lang+'] '+select.value;
- const body=[subject,name,request].join('\r\n'),mail='shadyaywb99@gmail.com';
+ const fields=Array.from(form.querySelectorAll('[data-label]'),el=>({label:el.dataset.label,value:el.value}));
+ const body=buildRequest(subject,name,request,fields),mail='shadyaywb99@gmail.com';
  bodyText.textContent=body;details.hidden=false;
- const mode=e.submitter?.value||'wa';
+ const mode=e.submitter?.value||'preview';
+ if(mode==='preview'){details.open=true;status.textContent=form.dataset.ready;return}
  if(mode==='copy'){details.open=true;try{await navigator.clipboard.writeText(body);status.textContent=form.dataset.copied}catch{status.textContent=details.querySelector('summary').textContent}}
  else if(mode==='mail')location.href='mailto:'+mail+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
  else window.open(mode==='gmail'?'https://mail.google.com/mail/?'+new URLSearchParams({view:'cm',fs:'1',to:mail,su:subject,body}):'https://wa.me/963936898717?text='+encodeURIComponent(body),'_blank','noopener,noreferrer')

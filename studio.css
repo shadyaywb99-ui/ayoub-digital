@@ -18,3 +18,5 @@
 
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ae761c;outline-offset:3px}
+
+.request-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.process-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}.process-grid .card h3{margin-top:0}.process-grid .card small{margin-bottom:12px}@media(max-width:900px){.process-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:580px){.request-fields,.process-grid{grid-template-columns:1fr}}
