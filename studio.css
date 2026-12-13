@@ -15,3 +15,6 @@
 #advisor{padding:12px 0 20px}#advisor summary{color:#d7fb81}
 @media(max-width:800px){#play{grid-template-columns:1fr}.tiles button{padding:12px;font-size:14px}.tiles strong{font-size:18px}.links{column-gap:9px;font-size:13px}}
 @media print{body:has(#ticket){background:white}body:has(#ticket) :is(nav,footer,main>.block> :not(#lab),#lab> :not(#play),.tiles,button){display:none!important}#play{display:block}#ticket select{color:black;background:white}}
+
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #ae761c;outline-offset:3px}
