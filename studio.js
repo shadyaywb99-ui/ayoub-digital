@@ -1,0 +1,43 @@
+const q=s=>document.querySelector(s),params=new URLSearchParams(location.search);
+const lang=document.documentElement.lang;
+const page=location.pathname.split('/').pop()||'index.html';
+const src=['whatsapp','github','agency','qr','dar','facebook','de','eu','uk'].includes(params.get('src'))?params.get('src'):'web';
+const file=(code,name)=>code==='ar'?name:code+'-'+name;
+if(['de','en','ar'].includes(params.get('lang'))&&params.get('lang')!==lang){
+ const to=file(params.get('lang'),page.replace(/^(de|en)-/,''));
+ params.delete('lang');location.replace(to+'?'+params+location.hash)
+}
+const select=q('select');
+if(select && /^[0-7]$/.test(params.get('service')))select.selectedIndex=+params.get('service');
+for(const a of document.querySelectorAll('a[data-local]')){
+ const u=new URL(a.href);
+ if(a.hreflang){u.hash=location.hash;if(select)u.searchParams.set('service',select.selectedIndex)}
+ if(src!=='web')u.searchParams.set('src',src);
+ a.href=u.href
+}
+const change=q('#change');
+if(change)change.onclick=()=>{
+ const img=q('.screen img'),label=q('#place');
+ [img.src,img.dataset.next]=[img.dataset.next,img.src];
+ [label.textContent,label.dataset.next]=[label.dataset.next,label.textContent];
+ img.alt=label.textContent;
+ q('#step').textContent=img.src.includes('yasmin')?'02 / 02':'01 / 02'
+};
+const form=q('form');
+if(form){
+ const status=q('#status'),details=q('#draft'),bodyText=q('pre');
+ form.oninput=()=>{details.hidden=true;status.textContent=''};
+ for(const a of document.querySelectorAll('[data-choice]'))a.onclick=()=>{select.selectedIndex=Number(a.dataset.choice);form.oninput()};
+ form.onsubmit=async e=>{
+ e.preventDefault();
+ const name=q('input').value.trim(),request=q('textarea').value.trim();
+ if(!name||!request){status.textContent=form.dataset.missing;return}
+ const subject='Ayoub Digital ['+src+' / '+lang+'] '+select.value;
+ const body=[subject,name,request].join('\r\n'),mail='shadyaywb99@gmail.com';
+ bodyText.textContent=body;details.hidden=false;
+ const mode=e.submitter?.value||'wa';
+ if(mode==='copy'){details.open=true;try{await navigator.clipboard.writeText(body);status.textContent=form.dataset.copied}catch{status.textContent=details.querySelector('summary').textContent}}
+ else if(mode==='mail')location.href='mailto:'+mail+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+ else window.open(mode==='gmail'?'https://mail.google.com/mail/?'+new URLSearchParams({view:'cm',fs:'1',to:mail,su:subject,body}):'https://wa.me/963936898717?text='+encodeURIComponent(body),'_blank','noopener,noreferrer')
+ }
+}
