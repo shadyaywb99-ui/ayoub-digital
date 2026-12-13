@@ -81,18 +81,6 @@ if(form){
 }
 
 // The static site keeps its existing contact options until a portal is deployed.
-for (const link of document.querySelectorAll('[data-portal]')) {
- const configured = window.AYOUB_PORTAL_URL;
- if (configured) {
-  try {
-   const url = new URL(configured, location.href);
-   if (url.protocol === 'https:' || (url.origin === location.origin && location.hostname === '127.0.0.1')) {
-    link.href = url.href; link.hidden = false;
-   }
-  } catch { /* Contact options remain available. */ }
- }
-}
-
 const shareButton=q('[data-share-url]');
 if(shareButton)shareButton.onclick=async()=>{
  const status=q('#share-status'),link=q('#share-link');

@@ -27,7 +27,7 @@ test('rejected writes and malformed representations do not appear successful',as
   await assert.rejects(client(new Response(null,{status:403}))('/write',{prefer:'return=minimal'}));
   await assert.rejects(client(new Response('bad'))('/read'));
 });
-test('browser scripts parse and portal remains opt-in in each language',()=>{
+test('browser scripts parse and portal stays noindex with no referrer in each language',()=>{
   for(const name of readdirSync('.').filter(n=>n.endsWith('.js')))new Script(readFileSync(name,'utf8'));
   for(const prefix of ['', 'de-', 'en-']){
     const html=readFileSync(prefix+'portal.html','utf8');
