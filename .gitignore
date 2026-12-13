@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.bak
+*.pem
+*.key
+private/
+node_modules/
+test-results/
