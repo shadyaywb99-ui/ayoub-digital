@@ -36,7 +36,7 @@ async function action(fn){
   const result=await fn();
   notice(typeof result==='string'?result:root.dataset.done);
   }catch(err){
-  const limit={ar:'????? ???? ??????? ??????. ????? ??? ???????? ?????? ?? ????? ????.',en:'Request limit reached. Try later or contact us.',de:'Anfragelimit erreicht. Bitte sp?ter erneut versuchen oder Kontakt aufnehmen.'};
+  const limit={ar:'وصلت إلى حد الطلبات المسموح. حاول مرة أخرى لاحقاً أو تواصل معنا.',en:'Request limit reached. Try later or contact us.',de:'Anfragelimit erreicht. Bitte später erneut versuchen oder Kontakt aufnehmen.'};
   notice(err?.status===429?limit[document.documentElement.lang]:root.dataset.error)
  }
  finally{busy=false;controls.forEach(b=>b.disabled=false)}
@@ -46,7 +46,7 @@ function item(tag,text,cls){const node=document.createElement(tag);node.textCont
 async function afterWrite(refresh){
  try{await refresh()}
  catch{
-  return {ar:'?? ?????. ???? ????? ?????? ???? ????? ??? ????? ???????.',en:'Saved. Refresh the view without resubmitting.',de:'Gespeichert. Ansicht aktualisieren, nicht erneut senden.'}[document.documentElement.lang];
+  return {ar:'تم الحفظ. حدّث العرض دون إعادة إرسال الطلب.',en:'Saved. Refresh the view without resubmitting.',de:'Gespeichert. Ansicht aktualisieren, nicht erneut senden.'}[document.documentElement.lang];
  }
 }
 async function load(){
@@ -70,16 +70,16 @@ if(window.location){
  const login=q('login');
  const open=window.AYOUB_PUBLIC_PORTAL===true;
  if(open){
-  q('access-help').textContent=t('?????? ???? ?? ??????? ???? ????? ????? ??????. ???? ??????? ????? ??????. ?? ????? ????? ????.','To register or sign in, enter your email and request a link. Confirm your address from the message. No password is required.','Zum Registrieren oder Anmelden E-Mail-Adresse eingeben und Link anfordern. Best?tigen Sie Ihre Adresse in der E-Mail. Ein Passwort ist nicht erforderlich.');
+  q('access-help').textContent=t('لإنشاء حساب أو تسجيل الدخول، أدخل بريدك الإلكتروني واطلب رابط الدخول. أكّد بريدك من الرسالة. لا تحتاج إلى كلمة مرور.','To register or sign in, enter your email and request a link. Confirm your address from the message. No password is required.','Zum Registrieren oder Anmelden E-Mail-Adresse eingeben und Link anfordern. Bestätigen Sie Ihre Adresse in der E-Mail. Ein Passwort ist nicht erforderlich.');
  }
- const link=item('button',open?t('????? ???? ?? ?????? ??? ??????','Register or sign in by email','Per E-Mail registrieren oder anmelden'):t('أرسل رابط دخول لبريدي','Email me a login link','Anmeldelink per E-Mail senden'));
+ const link=item('button',open?t('إنشاء حساب أو الدخول عبر البريد','Register or sign in by email','Per E-Mail registrieren oder anmelden'):t('أرسل رابط دخول لبريدي','Email me a login link','Anmeldelink per E-Mail senden'));
  link.type='button';
  link.onclick=()=> {
   const field=login.elements.email;
   if(!field.reportValidity())return;
   action(async()=>{
    await api('/auth/v1/otp',{method:'POST',token:null,body:{email:field.value.trim(),create_user:open}});
-   return t('تحقق من بريد الحساب المفعّل.','Check your activated account’s inbox.','Prüfen Sie das Postfach Ihres aktivierten Kontos.');
+   return t('تحقق من بريدك الإلكتروني وافتح رابط الدخول. إذا لم تصل الرسالة، تحقق من البريد غير المرغوب فيه.','Check your email and open the sign-in link. If it does not arrive, check spam.','Öffnen Sie den Anmeldelink in Ihrem E-Mail-Postfach. Prüfen Sie auch den Spamordner.');
   });
  };
  if(open)login.elements.email.closest('label').after(link);else login.append(link);
