@@ -68,17 +68,21 @@ window.addEventListener('pagehide',reset);
 if(window.location){
  const t=(ar,en,de)=>({ar,en,de})[document.documentElement.lang]||en;
  const login=q('login');
- const link=item('button',t('أرسل رابط دخول لبريدي','Email me a login link','Anmeldelink per E-Mail senden'));
+ const open=window.AYOUB_PUBLIC_PORTAL===true;
+ if(open){
+  q('access-help').textContent=t('?????? ???? ?? ??????? ???? ????? ????? ??????. ???? ??????? ????? ??????. ?? ????? ????? ????.','To register or sign in, enter your email and request a link. Confirm your address from the message. No password is required.','Zum Registrieren oder Anmelden E-Mail-Adresse eingeben und Link anfordern. Best?tigen Sie Ihre Adresse in der E-Mail. Ein Passwort ist nicht erforderlich.');
+ }
+ const link=item('button',open?t('????? ???? ?? ?????? ??? ??????','Register or sign in by email','Per E-Mail registrieren oder anmelden'):t('أرسل رابط دخول لبريدي','Email me a login link','Anmeldelink per E-Mail senden'));
  link.type='button';
  link.onclick=()=> {
   const field=login.elements.email;
   if(!field.reportValidity())return;
   action(async()=>{
-   await api('/auth/v1/otp',{method:'POST',token:null,body:{email:field.value.trim(),create_user:false}});
+   await api('/auth/v1/otp',{method:'POST',token:null,body:{email:field.value.trim(),create_user:open}});
    return t('تحقق من بريد الحساب المفعّل.','Check your activated account’s inbox.','Prüfen Sie das Postfach Ihres aktivierten Kontos.');
   });
  };
- login.append(link);
+ if(open)login.elements.email.closest('label').after(link);else login.append(link);
  const hash=new URLSearchParams(window.location.hash.slice(1));
  if(hash.has('access_token')||hash.has('error')||hash.has('refresh_token')){
   window.history.replaceState(null,'',window.location.pathname);
