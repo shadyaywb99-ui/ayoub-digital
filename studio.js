@@ -8,7 +8,13 @@ if(['de','en','ar'].includes(params.get('lang'))&&params.get('lang')!==lang){
  params.delete('lang');location.replace(to+'?'+params+location.hash)
 }
 const select=q('select');
-if(select && /^[0-7]$/.test(params.get('service')))select.selectedIndex=+params.get('service');
+const demoServices=Object.freeze({POS:8,Restaurant:9,Clinic:10});
+const serviceParam=params.get('service');
+const demoParam=params.get('demo');
+if(select){
+ const index=Object.hasOwn(demoServices,demoParam)?demoServices[demoParam]:serviceParam!==null&&/^\d{1,2}$/.test(serviceParam)?Number(serviceParam):-1;
+ if(index>=0&&index<select.options.length)select.selectedIndex=index;
+}
 for(const a of document.querySelectorAll('a[data-local]')){
  const u=new URL(a.href);
  if(a.hreflang){u.hash=location.hash;if(select)u.searchParams.set('service',select.selectedIndex)}
@@ -59,7 +65,7 @@ if(form){
  form.oninput()
  }
  const demo=params.get('demo');
- if(['POS','Restaurant','Clinic'].includes(demo))suggest('Ayoub '+demo);
+ if(Object.hasOwn(demoServices,demo))suggest(select.value);
  document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{
  select.selectedIndex=+b.dataset.guide;suggest(select.value);q('#advisor').open=false;field.focus()
  });
