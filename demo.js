@@ -29,7 +29,7 @@ function route(){
  mode=Math.max(0,tabs.findIndex(a=>a.hash===location.hash));
  tabs.forEach((a,i)=>a.setAttribute('aria-current',String(i===mode)));
  document.querySelector('#labTitle').textContent=tabs[mode].textContent;
- const b=document.querySelector('#brief'),u=new URL(b.href);u.searchParams.set('demo',tabs[mode].hash.slice(1));b.href=u.href;draw()
+ const b=document.querySelector('#brief'),u=new URL(b.href);u.searchParams.set('demo',tabs[mode].hash.slice(1));u.searchParams.set('service',String(8+mode));b.href=u.href;draw()
 }
 out.onclick=e=>{
  const op=e.target.closest('button')?.dataset.op;if(!op)return;
