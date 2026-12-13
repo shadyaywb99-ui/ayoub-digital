@@ -9,7 +9,10 @@ async function api(path,{method='GET',body,token=session?.access_token,prefer}={
  if(prefer)headers.Prefer=prefer;
  const res=await fetch(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit'});
  if(!res.ok)throw Error('Request failed');
- return res.status===204?null:res.json();
+ // PostgREST can return 201 with an empty body for return=minimal.
+ if(res.status===204 || prefer==='return=minimal')return null;
+ const text=await res.text();
+ return text.trim()?JSON.parse(text):null;
 }
 function reset(){session=null;staff=false;selected=null;rows=[];q('account').hidden=true;q('login').hidden=false;q('detail').hidden=true;q('staff').hidden=true;q('staff-update').hidden=true;q('requests').replaceChildren();q('messages').replaceChildren();q('detail-title').textContent='';q('detail-brief').textContent='';q('detail-status').textContent='';q('new-request').reset();q('message').reset();q('staff-update').reset();q('login').reset()}
 async function action(fn){if(busy)return;busy=true;const controls=[...root.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);notice('');try{await fn();notice(root.dataset.done)}catch{notice(root.dataset.error)}finally{busy=false;controls.forEach(b=>b.disabled=false)}}
