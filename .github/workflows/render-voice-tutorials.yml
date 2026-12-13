@@ -2,7 +2,7 @@ name: Render narrated tutorials
 on:
   push:
     branches: [media/voice-tutorials-20261213]
-    paths: ['.github/workflows/render-voice-tutorials.yml']
+    paths: ['.github/workflows/render-voice-tutorials.yml', 'media/render-voice-tutorials.py']
 permissions:
   contents: write
 jobs:
