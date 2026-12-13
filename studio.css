@@ -47,3 +47,15 @@ button:active,.btn:active{transform:translateY(1px)}
 .industry-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.industry-grid .card a{margin-top:0}.industry-grid .card p{margin-bottom:auto}.industry-grid .card a:last-child{font-size:15px;color:#245a47}@media(max-width:900px){.industry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.industry-grid{grid-template-columns:1fr}}
 
 .share-company{background:linear-gradient(120deg,#e1f3eb,#fdf0d8);border:1px solid #becdc6;border-radius:24px;padding:clamp(20px,4vw,36px);margin-bottom:28px}.share-company h2{font-size:clamp(24px,3vw,36px)}.share-company #share-status:empty{display:none}.share-company input{background:#fff;color:#113d34}.share-company [hidden]{display:none!important}
+
+/* Launch accessibility and customer conversion polish */
+nav a[data-portal]:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:1px solid #356354;border-radius:28px;text-decoration:none;font-weight:700;background:var(--paper)}
+nav a[data-portal]:hover{background:var(--lime)}
+.hero .actions .btn{min-height:48px;box-shadow:0 6px 16px #113d3420}
+.hero .actions a:not(.btn){display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.cards .card a{min-height:44px;display:inline-flex;align-items:center}
+#portal #login button{min-height:44px}
+#portal #access-help{max-width:70ch}
+#portal #notice:not(:empty){border-inline-start:4px solid #356354;background:#e1f3eb;padding:12px 16px;border-radius:8px;color:#113d34;overflow-wrap:anywhere}
+:where(input,textarea,select):focus-visible{outline:3px solid #ae761c;outline-offset:3px}
+@media(max-width:580px){.hero .actions .btn{width:100%}.hero .actions a:not(.btn){justify-content:center;width:100%}nav a[data-portal]:not([hidden]){font-size:14px}.card{min-width:0}}
