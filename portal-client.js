@@ -56,4 +56,33 @@ q('new-request').onsubmit=e=>{e.preventDefault();action(async()=>{const f=e.curr
 q('message').onsubmit=e=>{e.preventDefault();action(async()=>{if(!selected)return;const f=e.currentTarget;await api('/rest/v1/portal_messages',{method:'POST',body:{request_id:selected,body:f.elements.body.value.trim()},prefer:'return=minimal'});f.reset();await detail(selected)})};
 q('staff-update').onsubmit=e=>{e.preventDefault();action(async()=>{if(!staff||!selected)return;const f=e.currentTarget;const result=await api(query('portal_requests',{id:'eq.'+selected,select:'id'}),{method:'PATCH',body:{status:f.elements.status.value,progress:Number(f.elements.progress.value)},prefer:'return=representation'});if(result.length!==1)throw Error('Update denied');await load()})};
 window.addEventListener('pagehide',reset);
+if(window.location){
+ const t=(ar,en,de)=>({ar,en,de})[document.documentElement.lang]||en;
+ const login=q('login');
+ const link=item('button',t('أرسل رابط دخول لبريدي','Email me a login link','Anmeldelink per E-Mail senden'));
+ link.type='button';
+ link.onclick=()=> {
+  const field=login.elements.email;
+  if(!field.reportValidity())return;
+  action(async()=>{
+   await api('/auth/v1/otp',{method:'POST',token:null,body:{email:field.value.trim(),create_user:false}});
+   return t('تحقق من بريد الحساب المفعّل.','Check your activated account’s inbox.','Prüfen Sie das Postfach Ihres aktivierten Kontos.');
+  });
+ };
+ login.append(link);
+ const hash=new URLSearchParams(window.location.hash.slice(1));
+ if(hash.has('access_token')||hash.has('error')||hash.has('refresh_token')){
+  window.history.replaceState(null,'',window.location.pathname);
+  action(async()=>{
+   const token=hash.get('access_token');
+   if(!token||hash.has('error')||!['magiclink','signup','invite','email'].includes(hash.get('type')))throw Error('Invalid link');
+   const user=await api('/auth/v1/user',{token});
+   if(!user?.email_confirmed_at||!user.email||user.is_anonymous)throw Error('Not verified');
+   if(!window.confirm(t('تسجيل الدخول باسم','Sign in as','Anmelden als')+' '+user.email+'?'))return '';
+   session={access_token:token,user};
+   try{await load();login.reset();login.hidden=true;q('account').hidden=false}
+   catch(error){reset();throw error}
+  });
+ }
+}
 })();
