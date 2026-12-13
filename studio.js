@@ -41,3 +41,22 @@ if(form){
  else window.open(mode==='gmail'?'https://mail.google.com/mail/?'+new URLSearchParams({view:'cm',fs:'1',to:mail,su:subject,body}):'https://wa.me/963936898717?text='+encodeURIComponent(body),'_blank','noopener,noreferrer')
  }
 }
+
+if(form){
+ const copy=({ar:['أرغب في','النشاط','اللغات المطلوبة','الموعد المفضّل'],en:['Interested in','Business','Languages','Target date'],de:['Interesse an','Branche','Sprachen','Wunschtermin']})[lang];
+ const field=q('textarea');
+ let generated='';
+ function suggest(name){
+ if(!field.value.trim()||field.value===generated){
+ generated=copy[0]+' '+name+'\n'+copy.slice(1).map(s=>s+' …').join('\n');
+ field.value=generated
+ }
+ form.oninput()
+ }
+ const demo=params.get('demo');
+ if(['POS','Restaurant','Clinic'].includes(demo))suggest('Ayoub '+demo);
+ document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{
+ select.selectedIndex=+b.dataset.guide;suggest(select.value);q('#advisor').open=false;field.focus()
+ });
+ select.addEventListener('change',()=>{if(field.value===generated&&generated)suggest(select.value)});
+}

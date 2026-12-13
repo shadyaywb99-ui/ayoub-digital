@@ -2,3 +2,16 @@
 @media(max-width:900px){.hero{grid-template-columns:1fr;gap:30px;padding:38px 0}.hero.dark{padding:25px}.cards{grid-template-columns:1fr 1fr}.links{order:3;flex-basis:100%;justify-content:start;gap:18px}.screen img{height:clamp(180px,49vw,350px)}.intro p{font-size:17px}}
 @media(max-width:580px){.cards,.plans{grid-template-columns:1fr}.brand{font-size:13px;gap:5px}.brand svg{width:27px}nav{gap:12px;padding:16px 0}.links{justify-content:space-between;gap:10px;font-size:14px}.langs a{padding:4px 6px}.visual{padding:16px}.screen{width:96%;margin:20px auto}.visual>.row{gap:9px;font-size:14px}.block{padding:32px 0}.card{padding:20px}.card small{margin-bottom:12px}.btn{font-size:15px;padding:12px 16px}.actions{gap:12px}.screen .row{font-size:13px}body{font-size:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+#lab{padding-top:30px}#tabs .btn{font-size:15px}#tabs [aria-current=true],.tiles [aria-pressed=true]{background:#d7fb81;color:#123d34}
+#play{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px auto 28px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tiles button{border-radius:18px;flex-direction:column;align-items:start;gap:6px;padding:24px;min-height:110px;text-align:start}
+.tiles strong{font-size:22px}.tiles small{color:#d7fb81}.tiles button:hover{background:#275950;color:white}
+#ticket{padding:22px;border-radius:20px;background:white}#ticket h3{margin:8px 0 16px}
+#ticket .row{padding:18px 0;font-size:21px}#ticket button:disabled{opacity:.5;cursor:default}
+.line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed #b6c8c0}
+.line button{border-radius:10px;font-size:15px;padding:8px 12px;margin:2px}
+#advisor{padding:12px 0 20px}#advisor summary{color:#d7fb81}
+@media(max-width:800px){#play{grid-template-columns:1fr}.tiles button{padding:12px;font-size:14px}.tiles strong{font-size:18px}.links{column-gap:9px;font-size:13px}}
+@media print{body:has(#ticket){background:white}body:has(#ticket) :is(nav,footer,main>.block> :not(#lab),#lab> :not(#play),.tiles,button){display:none!important}#play{display:block}#ticket select{color:black;background:white}}
