@@ -66,6 +66,12 @@ if(form){
  }
  const demo=params.get('demo');
  if(Object.hasOwn(demoServices,demo))suggest(select.value);
+ const planOptions={"ar":["واجهة للموبايل","أكثر من لغة","لوحة إدارة","بحث وفلاتر","نموذج تواصل","استضافة وصيانة"],"en":["Mobile layout","Multiple languages","Admin dashboard","Search and filters","Contact form","Hosting and maintenance"],"de":["Mobiles Layout","Mehrere Sprachen","Verwaltungsoberfläche","Suche und Filter","Kontaktformular","Hosting und Wartung"]};
+ if(params.has('plan')&&!field.value.trim()){
+  const selected=[...new Set((params.get('plan')||'').split(',').filter(v=>/^[0-5]$/.test(v)))];
+  const labels=planOptions[lang]||planOptions.en;
+  field.value=[select.value,...selected.map(v=>labels[Number(v)])].join('\n');
+ }
  document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{
  select.selectedIndex=+b.dataset.guide;suggest(select.value);q('#advisor').open=false;field.focus()
  });
