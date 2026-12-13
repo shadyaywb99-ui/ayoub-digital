@@ -1,0 +1,102 @@
+name: Render Ayoub AI reel
+on:
+  push:
+    branches: [media/ai-reel-20261213]
+    paths: ['.github/workflows/render-ai-reel.yml']
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core python3-pil python3-numpy
+      - run: |
+          mkdir -p media
+          /usr/bin/python3 - <<'PY'
+          import math, subprocess, wave
+          import numpy as np
+          from PIL import Image,ImageDraw,ImageFont
+          W,H,fps=720,1280,30
+          durations=[3.4,4.4,4.4,4.4,4.0]
+          total=sum(durations)
+          AR='/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf'
+          REG='/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf'
+          EN='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+          lime='#dcfa8b';white='#f5fbf4';muted='#b2cbc1';dark='#102c29'
+          fonts={}
+          def txt(d,s,xy,sz=40,fill=white,bold=True,rtl=True,anchor='mm'):
+              key=(AR if rtl and bold else REG if rtl else EN,sz)
+              if key not in fonts: fonts[key]=ImageFont.truetype(*key)
+              d.text(xy,s,font=fonts[key],fill=fill,anchor=anchor,direction='rtl' if rtl else 'ltr',language='ar' if rtl else 'en')
+          def rr(d,box,r,fill,outline=None,width=1):d.rounded_rectangle(box,r,fill=fill,outline=outline,width=width)
+          x,y=np.meshgrid(np.arange(W),np.arange(H))
+          g=np.exp(-(((x-530)/470)**2+((y-450)/670)**2))
+          h=np.exp(-(((x-40)/330)**2+((y-1050)/360)**2))
+          bg=Image.fromarray(np.stack([9+12*g+3*h,25+35*g+20*h,23+25*g+9*h],axis=2).astype('uint8'),'RGB')
+          scenes=[('HOOK',['بتستخدم الذكاء الاصطناعي؟','جرّب هالأوامر الثلاثة'],['مو بس اسأل سؤال','خليه يشتغل معك بذكاء.']),('01 / LEARN',['تعلّم أي موضوع','بطريقة أسهل'],['اشرحلي الموضوع من الصفر','مع مثال عملي وسؤال اختباري.']),('02 / CREATE',['اكتب محتوى','بدون عبارات مكررة'],['اسألني عن جمهوري أولاً،','وبعدين اقترح ٣ أفكار منشورات.']),('03 / ORGANIZE',['رتّب يومك','بدقائق'],['رتّب مهامي حسب الأولوية،','واقترح جدولاً واقعياً لليوم.']),('FOLLOW',['احفظ الفيديو','وتابع الصفحة'],['نصائح تقنية بسيطة','وأفكار تطبّقها كل يوم.'])]
+          def base(i):
+              im=bg.copy();d=ImageDraw.Draw(im)
+              for j in range(0,W,48):d.line((j,0,j,H),fill='#1b3932',width=1)
+              for j in range(0,H,48):d.line((0,j,W,j),fill='#1b3932',width=1)
+              d.polygon([(57,113),(79,72),(94,72),(112,113),(96,113),(87,92),(76,113)],fill=lime)
+              txt(d,'AYOUB DIGITAL',(127,94),23,white,rtl=False,anchor='lm')
+              rr(d,(531,77,661,111),17,'#27443a',outline='#53766a');txt(d,'AI TIPS',(596,94),15,lime,rtl=False)
+              tag,head,body=scenes[i]
+              rr(d,(56,183,664,226),19,'#203d36');txt(d,tag,(360,204),19,lime,rtl=False)
+              txt(d,head[0],(360,303),43 if i==0 else 56,white)
+              txt(d,head[1],(360,385),52,lime)
+              rr(d,(55,478,665,876),32,'#102b28',outline='#557a6c',width=2)
+              for k,c in enumerate(['#ff8b79','#e7c77a',lime]):d.ellipse((82+22*k,504,94+22*k,516),fill=c)
+              txt(d,'PROMPT' if 1<=i<=3 else 'AYOUB / TECH',(638,510),15,muted,rtl=False,anchor='rm')
+              d.line((79,542,641,542),fill='#35544b',width=2)
+              if i in (0,4):
+                  txt(d,body[0],(360,780),32,white);txt(d,body[1],(360,830),29,muted)
+              else:
+                  rr(d,(81,570,639,742),25,'#23493e',outline='#467260',width=2)
+                  txt(d,body[0],(360,615),30,white);txt(d,body[1],(360,683),29,white)
+                  rr(d,(81,766,639,847),20,'#1c3731')
+                  txt(d,['','مثال واختبار','أفكار مخصصة','خطة قابلة للتنفيذ'][i],(360,805),31,lime)
+              txt(d,'جرّبها اليوم وتابعنا للمزيد' if i<4 else 'AYOUB DIGITAL',(360,957),27,muted,rtl=i<4)
+              return im
+          bases=[base(i) for i in range(5)]
+          p=subprocess.Popen(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','720x1280','-r','30','-i','-','-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-an','/tmp/silent.mp4'],stdin=subprocess.PIPE)
+          starts=np.cumsum([0]+durations)
+          for n in range(round(total*fps)):
+              t=n/fps;i=min(4,int(np.searchsorted(starts,t,side='right')-1));u=t-starts[i]
+              im=bases[i].copy();d=ImageDraw.Draw(im)
+              if i in (0,4):
+                  cx,cy=360,645
+                  for k in range(3):
+                      r=int(61+27*k+5*math.sin(2.2*u+k));d.ellipse((cx-r,cy-r,cx+r,cy+r),outline=['#315d50','#3b6b59','#507960'][k],width=2)
+                  for k in range(5):
+                      th=u*.8+k*math.tau/5;xx=cx+110*math.cos(th);yy=cy+110*math.sin(th);d.ellipse((xx-5,yy-5,xx+5,yy+5),fill=lime)
+                  rr(d,(306,591,414,699),29,lime);txt(d,'AI' if i==0 else '+',(360,645),48,dark,rtl=False)
+              else:d.line((113,854,113+min(1,u/1.1)*510,854),fill=lime,width=3)
+              rr(d,(56,1025,664,1034),4,'#32554b');rr(d,(56,1025,56+max(8,int(608*t/total)),1034),4,lime)
+              txt(d,f'0{i+1} / 05',(360,1062),18,muted,rtl=False)
+              fade=min(1,u/.18,(durations[i]-u)/.18)
+              if fade<1:im=Image.blend(bg,im,max(0,fade))
+              p.stdin.write(im.tobytes())
+          p.stdin.close();assert p.wait()==0
+          sr=44100;t=np.arange(round(total*sr))/sr;audio=np.zeros_like(t)
+          for n in range(int(total/.5)+1):
+              dt=t-n*.5;m=(dt>=0)&(dt<.24);z=dt[m];audio[m]+=.12*np.sin(2*np.pi*(78*z-28*z*z))*np.exp(-22*z)
+              if n%2==1:
+                  m=(dt>=0)&(dt<.09);z=dt[m];audio[m]+=.035*np.sin(2*np.pi*880*z)*np.exp(-48*z)
+          for j,f in enumerate([130.81,164.81,196.,261.63]):audio+=.018*np.sin(2*np.pi*f*t+.25*np.sin(t*.8+j))*(.65+.35*np.sin(t*1.6+j))
+          audio*=np.minimum(1,t/.35)*np.minimum(1,(total-t)/.55)
+          with wave.open('/tmp/audio.wav','wb') as w:
+              w.setparams((1,2,sr,0,'NONE','not compressed'));w.writeframes((np.clip(audio,-1,1)*32767).astype('<i2').tobytes())
+          subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i','/tmp/silent.mp4','-i','/tmp/audio.wav','-c:v','copy','-c:a','aac','-b:a','96k','-movflags','+faststart','-shortest','media/ai-tips-reel.mp4'],check=True)
+          PY
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate:format=duration,size -of json media/ai-tips-reel.mp4
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add media/ai-tips-reel.mp4
+          git commit -m "Render original Ayoub Digital AI tips reel"
+          git push origin HEAD:media/ai-reel-20261213
