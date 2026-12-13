@@ -12,8 +12,12 @@ function render(){
  const url=new URL(base);url.searchParams.set('service',project.value);
  url.searchParams.set('plan',features.map(input=>input.value).join(','));
  const src=new URLSearchParams(location.search).get('src');
- if(['whatsapp','github','agency','qr','dar','facebook','de','eu','uk'].includes(src))url.searchParams.set('src',src);
+ if(['whatsapp','github','agency','qr','dar','facebook','de','eu','uk','referral'].includes(src))url.searchParams.set('src',src);
  link.href=url.href;
+}
+const source=new URLSearchParams(location.search).get('src');
+if(['whatsapp','github','agency','qr','dar','facebook','de','eu','uk','referral'].includes(source)){
+ for(const a of document.querySelectorAll('a[data-local]')){const u=new URL(a.href);u.searchParams.set('src',source);a.href=u.href}
 }
 root.addEventListener('change',render);render();
 })();

@@ -45,3 +45,5 @@ button:active,.btn:active{transform:translateY(1px)}
 @media(max-width:580px){#campaign{margin-bottom:26px}.dark{box-shadow:none}}
 
 .industry-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.industry-grid .card a{margin-top:0}.industry-grid .card p{margin-bottom:auto}.industry-grid .card a:last-child{font-size:15px;color:#245a47}@media(max-width:900px){.industry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.industry-grid{grid-template-columns:1fr}}
+
+.share-company{background:linear-gradient(120deg,#e1f3eb,#fdf0d8);border:1px solid #becdc6;border-radius:24px;padding:clamp(20px,4vw,36px);margin-bottom:28px}.share-company h2{font-size:clamp(24px,3vw,36px)}.share-company #share-status:empty{display:none}.share-company input{background:#fff;color:#113d34}.share-company [hidden]{display:none!important}

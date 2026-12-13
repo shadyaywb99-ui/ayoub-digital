@@ -1,7 +1,7 @@
 const q=s=>document.querySelector(s),params=new URLSearchParams(location.search);
 const lang=document.documentElement.lang;
 const page=location.pathname.split('/').pop()||'index.html';
-const src=['whatsapp','github','agency','qr','dar','facebook','de','eu','uk'].includes(params.get('src'))?params.get('src'):'web';
+const src=['whatsapp','github','agency','qr','dar','facebook','de','eu','uk','referral'].includes(params.get('src'))?params.get('src'):'web';
 const file=(code,name)=>code==='ar'?name:code+'-'+name;
 if(['de','en','ar'].includes(params.get('lang'))&&params.get('lang')!==lang){
  const to=file(params.get('lang'),page.replace(/^(de|en)-/,''));
@@ -17,7 +17,9 @@ if(select){
 }
 for(const a of document.querySelectorAll('a[data-local]')){
  const u=new URL(a.href);
- if(a.hreflang){u.hash=location.hash;if(select)u.searchParams.set('service',select.selectedIndex)}
+ if(a.hreflang){u.hash=location.hash;if(select)u.searchParams.set('service',select.selectedIndex);
+ const plan=params.get('plan');if(plan!==null)u.searchParams.set('plan',plan.split(',').filter(v=>/^[0-5]$/.test(v)).join(','));
+}
  if(src!=='web')u.searchParams.set('src',src);
  a.href=u.href
 }
@@ -90,3 +92,10 @@ for (const link of document.querySelectorAll('[data-portal]')) {
   } catch { /* Contact options remain available. */ }
  }
 }
+
+const shareButton=q('[data-share-url]');
+if(shareButton)shareButton.onclick=async()=>{
+ const status=q('#share-status'),link=q('#share-link');
+ try{await navigator.clipboard.writeText(shareButton.dataset.shareUrl);status.textContent=shareButton.dataset.shareOk;link.hidden=true}
+ catch{link.hidden=false;link.focus();link.select();status.textContent=shareButton.dataset.shareFail}
+};
