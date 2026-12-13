@@ -28,7 +28,7 @@ try:
         page=browser.new_page(viewport={'width':430,'height':920},device_scale_factor=1.5)
         page.goto('http://127.0.0.1:8765/tools.html',wait_until='networkidle')
         fill(page,'#cv-form',{'name':'نور أحمد','title':'مصمم مواقع','contact':'مثال توضيحي','summary':'أهتم بتطوير واجهات سهلة الاستخدام.','experience':'مشروع تدريبي لتصميم موقع','education':'طالب هندسة معلوماتية','skills':'HTML • CSS'})
-        snap(page,'#cv-form','cv-form');page.locator('#cv-form button[type=submit]').click();page.locator('#cv-preview h3').wait_for();snap(page,'#cv-preview','cv-result')
+        snap(page,'#cv-form','cv-form');page.locator('#cv-form button[type=submit]').click();page.locator('#cv-preview h3').first.wait_for();snap(page,'#cv-preview','cv-result')
         fill(page,'#invoice-form',{'seller':'متجر تجريبي','buyer':'عميل تجريبي','item':'تصميم صفحة','qty':2,'price':25,'discount':5,'tax':0})
         snap(page,'#invoice-form','invoice-form');page.locator('#invoice-form button[type=submit]').click();page.locator('#invoice-preview table').wait_for();assert '45.00' in page.locator('#invoice-preview').inner_text();snap(page,'#invoice-preview','invoice-result')
         fill(page,'#ad-form',{'product':'تصميم مواقع','audience':'أصحاب المشاريع','benefit':'عرض الخدمات بسهولة من الموبايل','cta':'راسلنا للتفاصيل.'})
