@@ -11,7 +11,7 @@ for(const lang of ['ar','en','de'])for(const staff of [false,true]){
   const calls=[];
   runInNewContext(source,{window,document:{documentElement:{lang},getElementById:id=>els[id]},Option:class{},fetch:async(url,opt)=>{
    calls.push(JSON.parse(opt.body).prefix);
-   return {ok:true,json:async()=>[{name:'a.pdf'},{name:'../bad.pdf'}]};
+   return {ok:true,json:async()=>[{name:'a.pdf'},{name:'1700000000000.pdf'},{name:'../bad.pdf'}]};
   }});
   const w=window.createPortalWorkspace({item,root:{dataset:{}},getSession:()=>({access_token:'fixture',user:{}}),getId:()=> 'r',isStaff:()=>staff,action:f=>f(),query:t=>t,detail:async()=>{},api:async(t,opt)=>{
    if(opt)calls.push(opt.body.document_id);
@@ -20,12 +20,13 @@ for(const lang of ['ar','en','de'])for(const staff of [false,true]){
   w.account();await w.show('r');
   const all=e=>[e,...e.children.flatMap(all)];
   const nodes=all(els.detail);
+  assert.ok(nodes.some(n=>n.onclick&&n.text.includes(' ? PDF ? ')));
   assert.deepEqual(calls,['r/']);
   assert.ok(nodes.some(n=>n.text==='a.pdf'));
   assert.ok(!nodes.some(n=>n.text==='../bad.pdf'));
   assert.equal(nodes.some(n=>n.name==='file'),staff);
   const buttons=nodes.filter(n=>n.onclick);
-  assert.equal(buttons.length,staff?1:3);
+  assert.equal(buttons.length,staff?2:4);
   if(!staff){await buttons[0].onclick();assert.equal(calls.at(-1),'d')}
   w.reset();assert.equal(all(els.detail).length,2);
  });

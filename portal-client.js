@@ -5,7 +5,7 @@ let session=null,staff=false,selected=null,rows=[],busy=false;
 const notice=t=>{q('notice').textContent=t};
 const query=(table,params)=>'/rest/v1/'+table+'?'+new URLSearchParams(params);
 const workspace=window.createPortalWorkspace({
- root, api, query, item, action, load, detail, base, key,
+ root, api, query, item, action, load, detail, base, key, afterWrite,
  getSession:()=>session, isStaff:()=>staff, getId:()=>selected,
  login:async data=>{
   if(!data?.access_token)throw Error('Missing session');
@@ -19,7 +19,7 @@ async function api(path,{method='GET',body,token=session?.access_token,prefer}={
  if(token)headers.Authorization='Bearer '+token;
  if(prefer)headers.Prefer=prefer;
  const res=await fetch(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit'});
- if(!res.ok)throw Error('Request failed');
+ if(!res.ok)throw Object.assign(Error('Request failed'),{status:res.status});
  // PostgREST can return 201 with an empty body for return=minimal.
  if(res.status===204 || prefer==='return=minimal')return null;
  const text=await res.text();
@@ -35,16 +35,25 @@ async function action(fn){
  try{
   const result=await fn();
   notice(typeof result==='string'?result:root.dataset.done);
- }catch{notice(root.dataset.error)}
+  }catch(err){
+  const limit={ar:'????? ???? ??????? ??????. ????? ??? ???????? ?????? ?? ????? ????.',en:'Request limit reached. Try later or contact us.',de:'Anfragelimit erreicht. Bitte sp?ter erneut versuchen oder Kontakt aufnehmen.'};
+  notice(err?.status===429?limit[document.documentElement.lang]:root.dataset.error)
+ }
  finally{busy=false;controls.forEach(b=>b.disabled=false)}
 }
 
 function item(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
+async function afterWrite(refresh){
+ try{await refresh()}
+ catch{
+  return {ar:'?? ?????. ???? ????? ?????? ???? ????? ??? ????? ???????.',en:'Saved. Refresh the view without resubmitting.',de:'Gespeichert. Ansicht aktualisieren, nicht erneut senden.'}[document.documentElement.lang];
+ }
+}
 async function load(){
- const roles=await api(query('portal_staff',{select:'user_id',limit:'1'}));staff=roles.some(r=>r.user_id===session?.user?.id);q('staff').hidden=!staff;
+ const roles=await api(query('portal_staff',{select:'user_id',user_id:'eq.'+session.user.id,limit:'1'}));staff=roles.some(r=>r.user_id===session?.user?.id);q('staff').hidden=!staff;
  rows=await api(query('portal_requests',{select:'id,customer_name,service,brief,status,progress,created_at',order:'created_at.desc',limit:'100'}));
  q('requests').replaceChildren();if(!rows.length)q('requests').append(item('p',root.dataset.empty));
- for(const r of rows){const b=item('button',r.customer_name+' · '+r.service+' · '+(states[r.status]||r.status)+' · '+r.progress+'%','portal-request');b.type='button';b.onclick=()=>action(()=>detail(r.id));q('requests').append(b)}
+ for(const r of rows){const b=item('button',r.customer_name+' · '+r.service+' · '+(states[r.status]||r.status)+' · '+r.progress+'%','portal-request');b.type='button';b.onclick=()=>action(async()=>{await detail(r.id);q('detail').scrollIntoView({block:'start'})});q('requests').append(b)}
  workspace.account();
  if(selected&&rows.some(r=>r.id===selected))await detail(selected);else{selected=null;q('detail').hidden=true}
 }
@@ -52,9 +61,9 @@ async function detail(id){const r=rows.find(x=>x.id===id);if(!r)return;const mes
 q('login').onsubmit=e=>{e.preventDefault();action(async()=>{const f=e.currentTarget,body={email:f.elements.email.value.trim(),password:f.elements.password.value};try{session=await api('/auth/v1/token?grant_type=password',{method:'POST',body,token:null});if(!session?.access_token||!session.user?.email_confirmed_at)throw Error('Verified email required');f.reset();await load();q('login').hidden=true;q('account').hidden=false}catch(err){reset();throw err}})};
 q('logout').onclick=()=>action(async()=>{const token=session?.access_token;reset();if(token)await api('/auth/v1/logout',{method:'POST',token})});
 q('refresh').onclick=()=>action(load);
-q('new-request').onsubmit=e=>{e.preventDefault();action(async()=>{const f=e.currentTarget;await api('/rest/v1/portal_requests',{method:'POST',body:Object.fromEntries(new FormData(f)),prefer:'return=minimal'});f.reset();await load()})};
-q('message').onsubmit=e=>{e.preventDefault();action(async()=>{if(!selected)return;const f=e.currentTarget;await api('/rest/v1/portal_messages',{method:'POST',body:{request_id:selected,body:f.elements.body.value.trim()},prefer:'return=minimal'});f.reset();await detail(selected)})};
-q('staff-update').onsubmit=e=>{e.preventDefault();action(async()=>{if(!staff||!selected)return;const f=e.currentTarget;const result=await api(query('portal_requests',{id:'eq.'+selected,select:'id'}),{method:'PATCH',body:{status:f.elements.status.value,progress:Number(f.elements.progress.value)},prefer:'return=representation'});if(result.length!==1)throw Error('Update denied');await load()})};
+q('new-request').onsubmit=e=>{e.preventDefault();action(async()=>{const f=e.currentTarget;await api('/rest/v1/portal_requests',{method:'POST',body:Object.fromEntries(new FormData(f)),prefer:'return=minimal'});f.reset();return afterWrite(load)})};
+q('message').onsubmit=e=>{e.preventDefault();action(async()=>{if(!selected)return;const f=e.currentTarget;await api('/rest/v1/portal_messages',{method:'POST',body:{request_id:selected,body:f.elements.body.value.trim()},prefer:'return=minimal'});f.reset();return afterWrite(()=>detail(selected))})};
+q('staff-update').onsubmit=e=>{e.preventDefault();action(async()=>{if(!staff||!selected)return;const f=e.currentTarget;const result=await api(query('portal_requests',{id:'eq.'+selected,select:'id'}),{method:'PATCH',body:{status:f.elements.status.value,progress:Number(f.elements.progress.value)},prefer:'return=representation'});if(result.length!==1)throw Error('Update denied');return afterWrite(load)})};
 window.addEventListener('pagehide',reset);
 if(window.location){
  const t=(ar,en,de)=>({ar,en,de})[document.documentElement.lang]||en;

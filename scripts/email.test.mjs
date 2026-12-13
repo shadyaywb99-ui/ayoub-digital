@@ -22,3 +22,15 @@ for(const mode of ['signup','magiclink','unverified','cancel','error']){
   assert.equal(els.account?.hidden===false,['signup','magiclink'].includes(mode));
  });
 }
+
+test('rate limit and saved-but-not-refreshed are distinct',async()=>{
+ const els={};
+ const getElementById=id=>els[id]??={querySelectorAll:()=>[],dataset:{states:'new:New',error:'failure'}};
+ const context={window:{addEventListener(){},createPortalWorkspace:()=>({})},document:{getElementById,documentElement:{lang:'en'}},fetch:async()=>new Response(null,{status:429})};
+ runInNewContext(src.replace("window.addEventListener('pagehide',reset);","globalThis.probe={api,action,afterWrite};"),context);
+ const {action,api,afterWrite}=context.probe;
+ await action(()=>api('/auth/v1/otp'));
+ assert.match(els.notice.textContent,/limit reached/);
+ await action(()=>afterWrite(async()=>{throw Error('offline')}));
+ assert.match(els.notice.textContent,/Saved.*without resubmitting/);
+});
