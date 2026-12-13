@@ -7,7 +7,7 @@ const source = readFileSync('portal-client.js','utf8');
 function client(response) {
   const context = {
     document: {getElementById:()=>({dataset:{states:'new:New'}})},
-    window:{addEventListener(){}},
+    window:{addEventListener(){},createPortalWorkspace(){return {}}},
     fetch: async()=>response
   };
   runInNewContext(source.replace('window.addEventListener(\'pagehide\',reset);','globalThis.call=api;'),context);
