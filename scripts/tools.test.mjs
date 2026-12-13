@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {invoiceTotals,adText,promptText} from '../tools.mjs';
+test('invoice arithmetic in cents with discount and tax',()=>assert.deepEqual(invoiceTotals([{qty:3,price:.1},{qty:2,price:12.35}],5,10),{lines:[30,2470],subtotal:2500,discount:500,tax:200,total:2200}));
+test('reject invalid amounts and excessive discount',()=>{for(const args of [[[ {qty:0,price:3}],0,0],[[{qty:1,price:1}],2,0],[[{qty:1,price:-1}],0,0],[[{qty:1,price:1}],0,101]])assert.throws(()=>invoiceTotals(...args))});
+test('ad preserves actual product and benefit',()=>{const d={product:'موقع',audience:'التجار',benefit:'عرض المنتجات',tone:'friendly',cta:'تواصل معنا'};for(const fn of [adText,promptText]){const s=fn(d);for(const k of ['موقع','التجار','عرض المنتجات','تواصل معنا'])assert.ok(s.includes(k))}});
