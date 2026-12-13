@@ -20,3 +20,26 @@
 :focus-visible{outline:3px solid #ae761c;outline-offset:3px}
 
 .request-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.process-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}.process-grid .card h3{margin-top:0}.process-grid .card small{margin-bottom:12px}@media(max-width:900px){.process-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:580px){.request-fields,.process-grid{grid-template-columns:1fr}}
+
+/* Studio visual system */
+:root{--ink:#113d34;--lime:#d7fb81;--warm:#fdf0d8;--mint:#e1f3eb;--paper:#fffefa}
+body{background:radial-gradient(ellipse at 92% 5%,#e4f3d9 0,transparent 36rem),radial-gradient(ellipse at 5% 30%,#fff0d4 0,transparent 30rem),#f6f5ee}
+nav{border-color:#b9c9bd}.brand{letter-spacing:.07em}
+.intro h1{color:#113d34}.intro .tag{background:#e5f1d9;padding:7px 12px;border-radius:20px}
+.visual{background:linear-gradient(145deg,#133f36,#2e6a51);box-shadow:0 22px 50px #113d3420}
+.screen{border:3px solid #ffffffa0}
+.cards .card{position:relative;overflow:hidden;box-shadow:0 5px 16px #113d3408}
+.cards .card:first-child{background:linear-gradient(145deg,#d7fb81,#f0f9d4)}
+.cards .card:nth-child(3n+2){background:linear-gradient(145deg,#fffefa,#e4f4ed)}
+.cards .card:nth-child(3n){background:linear-gradient(145deg,#fffefa,#fff0d8)}
+.cards .card small{background:#ffffffa8;padding:5px 9px;border-radius:12px}
+.cards .card a{padding:10px 0}
+#products .card{border-top:4px solid #6b9659}
+#campaign{background:linear-gradient(120deg,#f9e9c8,#e0f2d4);padding:clamp(22px,4vw,48px);border:1px solid #d6dfcd;border-radius:26px;margin:12px 0 42px}
+.dark{background:linear-gradient(140deg,#103d34,#205848);box-shadow:0 18px 48px #113d3419}
+.dark input:focus,.dark select:focus,.dark textarea:focus{border-color:#d7fb81}
+button,.btn,.card{transition:background-color .2s,box-shadow .2s,transform .2s}
+button:active,.btn:active{transform:translateY(1px)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.cards .card:hover{transform:translateY(-4px);box-shadow:0 16px 30px #113d3414}.btn:hover{box-shadow:0 7px 17px #113d3422}}
+@media(prefers-reduced-motion:reduce){button,.btn,.card{transition:none}button:active,.btn:active{transform:none}}
+@media(max-width:580px){#campaign{margin-bottom:26px}.dark{box-shadow:none}}
