@@ -42,7 +42,7 @@ window.createPortalWorkspace=function(ctx){
  const submit=(p,label=t('حفظ','Save','Speichern'))=>node('button',p,label);
  const insert=(table,body)=>api('/rest/v1/'+table,{method:'POST',body,prefer:'return=minimal'});
  const read=(table,params)=>api(query(table,{select:'*',...params}));
- const reload=()=>detail(getId());
+ const reload=()=>ctx.afterWrite?ctx.afterWrite(()=>detail(getId())):detail(getId());
  const kinds={quote:t('عرض سعر','Quote','Angebot'),contract:t('عقد','Contract','Vertrag'),invoice:t('فاتورة','Invoice','Rechnung'),delivery:t('تسليم','Delivery','Lieferung')};
  const answers={accept:t('قبول العرض','Accept quote','Angebot annehmen'),decline:t('رفض العرض','Decline quote','Angebot ablehnen')};
  const ticketStates={open:t('مفتوح','Open','Offen'),review:t('قيد المراجعة','In review','In Prüfung'),resolved:t('تم الحل','Resolved','Erledigt')};
@@ -88,16 +88,16 @@ window.createPortalWorkspace=function(ctx){
    if(choice)node('small',el,answers[choice.decision]+' · '+new Date(choice.created_at).toLocaleDateString(lang));
    else if(!isStaff())for(const [decision,label] of Object.entries(answers)){
     button(el,label,async()=>{
-     if(!window.confirm(label+' · '+d.reference+'? '+t('لا يمكن تغيير الاختيار من البوابة.','This choice cannot be changed in the portal.','Diese Auswahl kann im Portal nicht geändert werden.')))return;
-     await insert('portal_decisions',{document_id:d.id,decision});await reload()
+     if(!window.confirm(label+' · '+d.reference+'? '+t('لا يمكن تغيير الاختيار من البوابة.','This choice cannot be changed in the portal.','Diese Auswahl kann im Portal nicht geändert werden.')))return '';
+     await insert('portal_decisions',{document_id:d.id,decision});return reload()
     })
    }
   }
   if(!isStaff())return;
   const f=form(area,t('إرسال مستند للعميل','Issue a document','Dokument freigeben'),async v=>{
    if(['quote','invoice'].includes(v.kind)&&!v.amount)throw Error('Amount required');
-   if(!window.confirm(t('تأكيد إتاحة المستند للعميل؟','Release this document to the client?','Dokument für Kunden freigeben?')))return;
-   await insert('portal_documents',{...v,request_id:getId(),amount:v.amount||null,currency:v.amount?v.currency:null});await reload();
+   if(!window.confirm(t('تأكيد إتاحة المستند للعميل؟','Release this document to the client?','Dokument für Kunden freigeben?')))return '';
+   await insert('portal_documents',{...v,request_id:getId(),amount:v.amount||null,currency:v.amount?v.currency:null});return reload();
   });
   field(f,'kind',t('النوع','Type','Typ'),'select',kinds);
   field(f,'reference',t('مرجع فريد','Unique reference','Referenz'),'text',90);
@@ -112,7 +112,7 @@ window.createPortalWorkspace=function(ctx){
   if(!isStaff()){
    const f=form(area,t('فتح تذكرة','Open ticket','Ticket eröffnen'),async({body})=>{
     if(!body.trim())throw Error('Empty ticket');
-    await insert('portal_tickets',{body:body.trim(),request_id:getId()});await reload()
+    await insert('portal_tickets',{body:body.trim(),request_id:getId()});return reload()
    });
    field(f,'body',t('وصف المشكلة','Issue','Problem'),'textarea',2000);submit(f)
   }
@@ -124,7 +124,7 @@ window.createPortalWorkspace=function(ctx){
    const f=form(el,t('تحديث التذكرة','Update ticket','Ticket bearbeiten'),async body=>{
     const changed=await api(query('portal_tickets',{id:'eq.'+ticket.id,select:'id'}),{method:'PATCH',body,prefer:'return=representation'});
     if(changed.length!==1)throw Error('Not saved');
-    await reload()
+    return reload()
    });
    field(f,'state',t('الحالة','Status','Status'),'select',ticketStates).value=ticket.state;
    field(f,'reply',t('الرد','Response','Antwort'),'textarea',2000).value=ticket.reply;submit(f);
@@ -132,12 +132,14 @@ window.createPortalWorkspace=function(ctx){
  }
  async function files(parent,id){
   const area=panel(parent,t('ملفات التسليم','Delivery files','Dateien'));
-  const listed=await storage('list/'+bucket,'POST',JSON.stringify({prefix:id+'/',limit:100}));
+  const listed=await storage('list/'+bucket,'POST',JSON.stringify({prefix:id+'/',limit:100,sortBy:{column:'created_at',order:'desc'}}));
   const objects=await listed.json();
   if(!objects.length)node('p',area,root.dataset.empty);
   for(const o of objects){
    if(!/^[a-zA-Z0-9._-]+\.(pdf|jpg|png)$/.test(o.name))continue;
-   button(area,o.name,async()=>{
+   const stamp=Number(o.name.split('.')[0]);
+   const title=/^\d{13}\./.test(o.name)?t('?????','Download','Herunterladen')+' ? '+o.name.split('.').pop().toUpperCase()+' ? '+new Date(stamp).toLocaleString(lang):o.name;
+   button(area,title,async()=>{
     const r=await storage('authenticated/'+bucket+'/'+id+'/'+encodeURIComponent(o.name));
     const a=document.createElement('a');
     a.href=URL.createObjectURL(await r.blob());a.download=o.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -147,8 +149,8 @@ window.createPortalWorkspace=function(ctx){
   const f=form(area,t('تسليم ملف','Deliver file','Datei bereitstellen'),async({file})=>{
    const ext={'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg'}[file.type];
    if(!ext||file.size>5242880||!file.size)throw Error('Unsupported file');
-   if(!window.confirm(t('مشاركة الملف مع العميل؟','Share file with this client?','Datei mit Kunden teilen?')))return;
-   await storage(bucket+'/'+id+'/'+Date.now()+'.'+ext,'POST',file);await reload();
+   if(!window.confirm(t('مشاركة الملف مع العميل؟','Share file with this client?','Datei mit Kunden teilen?')))return '';
+   await storage(bucket+'/'+id+'/'+Date.now()+'.'+ext,'POST',file);return reload();
   });
   field(f,'file','PDF, PNG, JPG · 5 MB','file').accept='application/pdf,image/png,image/jpeg';submit(f)
  }
