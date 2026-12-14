@@ -1,5 +1,6 @@
 const q=s=>document.querySelector(s),params=new URLSearchParams(location.search);
 const lang=document.documentElement.lang;
+const companyApi='https://ayoub-digital-private.onrender.com/api/public/leads';
 const page=location.pathname.split('/').pop()||'index.html';
 const src=['whatsapp','github','agency','qr','dar','facebook','de','eu','uk','referral'].includes(params.get('src'))?params.get('src'):'web';
 const file=(code,name)=>code==='ar'?name:code+'-'+name;
@@ -37,6 +38,13 @@ function buildRequest(subject,name,request,fields) {
 const form=q('form');
 if(form){
  const status=q('#status'),details=q('#draft'),bodyText=q('pre');
+ const consentLabel={ar:'أوافق على حفظ بياناتي والرد عبر WhatsApp أو البريد.',en:'I agree to save my details and receive a reply by WhatsApp or email.',de:'Ich stimme der Speicherung meiner Angaben und einer Antwort per WhatsApp oder E-Mail zu.'}[lang];
+ const consent=document.createElement('label');
+ const consentInput=document.createElement('input');
+ consentInput.type='checkbox';consentInput.name='consent';consentInput.id='company-consent';
+ consent.append(consentInput,document.createTextNode(' '+consentLabel));
+ const actions=form.querySelector('.actions');
+ if(actions)actions.before(consent);
  form.oninput=()=>{details.hidden=true;status.textContent=''};
  for(const a of document.querySelectorAll('[data-choice]'))a.onclick=()=>{select.selectedIndex=Number(a.dataset.choice);form.oninput()};
  form.onsubmit=async e=>{
@@ -48,6 +56,21 @@ if(form){
  const body=buildRequest(subject,name,request,fields),mail='shadyaywb99@gmail.com';
  bodyText.textContent=body;details.hidden=false;
  const mode=e.submitter?.value||'preview';
+ const sendModes=new Set(['wa','gmail','mail']);
+ if(sendModes.has(mode)&&!consentInput.checked){status.textContent={ar:'وافق على حفظ بياناتك والرد عليك قبل الإرسال.',en:'Consent to saving your details and replying before sending.',de:'Bitte stimmen Sie der Speicherung und Antwort zu.'}[lang];return}
+ if(sendModes.has(mode)){
+  try{
+   const response=await fetch(companyApi,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    customer:{name,company:'',email:'',phone:'',source:src,consent:'1'},
+    service:select.value,
+    priority:'normal',
+    brief:body
+   })});
+   if(!response.ok)throw Error('request');
+  }catch{
+   status.textContent={ar:'تعذّر حفظ الطلب على النظام. يمكنك إرساله من التطبيق.',en:'The request could not be saved. You can still send it from the app.',de:'Die Anfrage konnte nicht gespeichert werden. Sie können sie dennoch in der App senden.'}[lang];
+  }
+ }
  if(mode==='preview'){details.open=true;status.textContent=form.dataset.ready;return}
  if(mode==='copy'){details.open=true;try{await navigator.clipboard.writeText(body);status.textContent=form.dataset.copied}catch{status.textContent=details.querySelector('summary').textContent}}
  else if(mode==='mail')location.href='mailto:'+mail+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
