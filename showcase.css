@@ -70,4 +70,16 @@ dialog button{position:absolute;top:12px;inset-inline-end:12px;z-index:2}
 .scene.screen{border:none}
 .scene.screen button{color:white;background:#092522e6;backdrop-filter:none}
 .scene.screen button:hover{background:#21564d}
+.symbol,#trial header{display:flex;align-items:center;justify-content:space-between;width:100%}
+.symbol{margin-bottom:24px}
+.symbol svg{width:46px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.industry-grid .symbol small{margin:0}
+#trial{background:#f6f7f1;color:var(--ink);width:min(980px,96vw);padding:16px;box-shadow:0 12px 64px #001c174d}
+#trial[open]{display:flex;flex-direction:column;gap:12px;max-height:94dvh}
+#trial button{position:static;padding:0;width:40px;height:40px;font-size:24px;background:var(--ink)}
+#trial header{font-size:21px}
+#trial p{margin:0;font-size:14px;max-width:none}
+#trial iframe{border:none;width:100%;height:60dvh;min-height:110px}
+#trial .btn{align-self:center}
+html:has(dialog[open]){overflow:hidden}
 
