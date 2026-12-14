@@ -38,14 +38,24 @@ function buildRequest(subject,name,request,fields) {
 const form=q('form');
 if(form){
  const status=q('#status'),details=q('#draft'),bodyText=q('pre');
+ const contactLabels={ar:{email:'البريد الإلكتروني',phone:'رقم واتساب'},en:{email:'Email address',phone:'WhatsApp number'},de:{email:'E-Mail-Adresse',phone:'WhatsApp-Nummer'}}[lang];
+ const contactFields=document.createElement('div');
+ contactFields.className='request-fields';
+ for(const [name,label,type] of [['email',contactLabels.email,'email'],['phone',contactLabels.phone,'tel']]){
+  const wrapper=document.createElement('label');
+  const input=document.createElement('input');
+  input.type=type;input.name=name;input.dataset.label=label;input.maxLength=160;
+  input.autocomplete=name==='email'?'email':'tel';input.dir='auto';
+  wrapper.append(label,input);contactFields.append(wrapper)
+ }
  const consentLabel={ar:'أوافق على حفظ بياناتي والرد عبر WhatsApp أو البريد.',en:'I agree to save my details and receive a reply by WhatsApp or email.',de:'Ich stimme der Speicherung meiner Angaben und einer Antwort per WhatsApp oder E-Mail zu.'}[lang];
  const consent=document.createElement('label');
  const consentInput=document.createElement('input');
  consentInput.type='checkbox';consentInput.name='consent';consentInput.id='company-consent';
  consent.append(consentInput,document.createTextNode(' '+consentLabel));
  const actions=form.querySelector('.actions');
- if(actions)actions.before(consent);
- form.oninput=()=>{details.hidden=true;status.textContent=''};
+ if(actions){actions.before(contactFields);actions.before(consent)}
+ form.oninput=()=>{details.hidden=true;status.textContent='';sessionStorage.removeItem('ayoub-request-id')};
  for(const a of document.querySelectorAll('[data-choice]'))a.onclick=()=>{select.selectedIndex=Number(a.dataset.choice);form.oninput()};
  form.onsubmit=async e=>{
  e.preventDefault();
@@ -57,14 +67,21 @@ if(form){
  bodyText.textContent=body;details.hidden=false;
  const mode=e.submitter?.value||'preview';
  const sendModes=new Set(['wa','gmail','mail']);
+ const email=form.querySelector('[name="email"]').value.trim(),phone=form.querySelector('[name="phone"]').value.trim();
+ if(sendModes.has(mode)&&!email&&!phone){status.textContent={ar:'أدخل بريدك أو رقم واتساب للرد عليك.',en:'Add your email or WhatsApp number so we can reply.',de:'Bitte E-Mail oder WhatsApp-Nummer für die Antwort angeben.'}[lang];return}
  if(sendModes.has(mode)&&!consentInput.checked){status.textContent={ar:'وافق على حفظ بياناتك والرد عليك قبل الإرسال.',en:'Consent to saving your details and replying before sending.',de:'Bitte stimmen Sie der Speicherung und Antwort zu.'}[lang];return}
  if(sendModes.has(mode)){
+  const requestId=sessionStorage.getItem('ayoub-request-id')||crypto.randomUUID();
+  sessionStorage.setItem('ayoub-request-id',requestId);
   try{
    const response=await fetch(companyApi,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-    customer:{name,company:'',email:'',phone:'',source:src,consent:'1'},
+    customer:{name,company:'',email,phone,source:src,consent:'1'},
     service:select.value,
     priority:'normal',
-    brief:body
+    brief:body,
+    budget:form.querySelector('[name="budget"]').value.trim(),
+    timeline:form.querySelector('[name="timeframe"]').value.trim(),
+    idempotency:requestId
    })});
    if(!response.ok)throw Error('request');
   }catch{
