@@ -1,0 +1,73 @@
+body.studio{background:#f6f7f1;color:#102f29;--lime:#d2fc78;--ink:#092e29}
+.studio nav{border:none;padding:20px 0}
+.studio nav a{font-weight:600}
+.feature{background:var(--ink);color:white;display:grid;grid-template-columns:1fr 1fr;border-radius:28px;overflow:hidden}
+.feature .intro{padding:clamp(30px,4vw,62px);align-self:center;min-width:0}
+.feature h1,html[dir=rtl] .feature h1{font-size:clamp(38px,4.35vw,62px);margin:28px 0 18px}
+.feature h1 em{color:var(--lime);font-style:normal;display:block}
+.feature p{color:#d2e1da;font-size:18px;line-height:1.75;margin-bottom:32px}
+.feature .tag{letter-spacing:0;color:#e1eee7}
+.feature .tag:before{border:none;background:var(--lime);width:8px;height:8px;flex-shrink:0}
+.feature .btn{background:var(--lime);color:var(--ink)}
+.feature .actions{gap:24px;font-size:16px}
+.scene.screen{position:relative;width:100%;margin:0;transform:none;border-radius:0;box-shadow:none;background:#184840;color:white;min-height:475px;display:flex;flex-direction:column;justify-content:space-between;padding:28px;isolation:isolate}
+.scene.screen img,.scene:after{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.scene:after{content:"";background:linear-gradient(#041e2499,transparent 36%,transparent 55%,#031f25ef);z-index:-1}
+.scene>div,.story{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.scene button,dialog button{background:#092522aa;border:1px solid #ffffff78;font-size:14px;padding:10px 15px;backdrop-filter:blur(14px)}
+.scene button:hover,.feature .btn:hover{background:white;color:var(--ink)}
+.scene-bottom b{display:block;font-size:clamp(21px,2.1vw,32px)}
+.scene-bottom small{letter-spacing:.15em;color:var(--lime)}
+.story{padding:36px 2%;gap:5%}
+.story h2{font-size:clamp(24px,2.2vw,32px);margin:0;letter-spacing:-.03em}
+.story p{margin:0;flex:1}
+.story a{font-weight:bold}
+dialog{padding:0;background:#000;border:none;border-radius:18px}
+dialog::backdrop{background:#021817dd}
+dialog video{display:block;width:min(90vw,46vh);max-height:85dvh}
+dialog button{position:absolute;top:12px;inset-inline-end:12px;z-index:2}
+.studio .card{border-radius:16px;transition:transform .25s ease}
+.studio .card:hover{transform:translateY(-4px);border-color:#46826b}
+.studio .industry-grid .card{background:#e2eee7;border:none}
+.studio .industry-grid .card:first-child{background:var(--ink);color:white}
+.studio .industry-grid .card:first-child :is(small,p){color:#dbf5e6}
+.studio .industry-grid .card:nth-child(2){background:#f6e5d6}
+.studio .industry-grid .card:nth-child(3){background:#e4e6fb}
+.studio .industry-grid .card a:last-child{margin-top:14px;font-size:14px}
+.process article{border-inline-start:2px solid #90b74e;padding-inline-start:22px}
+.process h3{margin-top:12px}
+.studio #campaign{padding:clamp(26px,4vw,58px);background:#def7ab;border:none;border-radius:22px;margin-bottom:50px}
+.studio #free-tools,.studio #share{padding:26px 0}
+.studio :is(#free-tools,#share) h2{font-size:27px}
+@media(max-width:980px){
+.feature{grid-template-columns:1fr}
+.scene.screen{min-height:365px}
+.story{display:grid;gap:12px}
+.feature h1,html[dir=rtl] .feature h1{font-size:clamp(36px,6.6vw,57px)}
+}
+@media(max-width:650px){
+.studio nav{gap:10px;padding:14px 0}
+.studio .links{order:4;gap:8px 13px;font-size:13px;justify-content:flex-start}
+.studio .brand{font-size:13px;gap:5px}
+.studio .brand svg{width:26px}
+.studio .langs a{padding:5px 7px}
+.feature{border-radius:20px}
+.feature .intro{padding:26px 20px}
+.feature p{font-size:16px;margin-bottom:22px}
+.feature .actions{gap:14px;font-size:14px}
+.feature .btn{padding:12px 16px}
+.feature h1,html[dir=rtl] .feature h1{font-size:clamp(30px,8.4vw,42px);margin:18px 0 12px}
+.scene.screen{min-height:300px;padding:16px}
+.scene-top,.scene button{font-size:12px}
+.scene button{padding:9px}
+.scene-bottom b{font-size:18px}
+.studio .cards{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.studio .card:hover{transform:none}}
+
+.feature .intro h1{color:white}
+.feature .intro .tag{background:none;padding:0}
+.scene.screen{border:none}
+.scene.screen button{color:white;background:#092522e6;backdrop-filter:none}
+.scene.screen button:hover{background:#21564d}
+
