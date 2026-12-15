@@ -4,11 +4,12 @@
  const device=root.querySelector('.devices')
  const options=[...root.querySelectorAll('[data-img]')]
  const motion=root.querySelector('.motion')
+ const caseNote=root.querySelector('.device-case-note')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const word=document.querySelector('.word')
  const rtl=document.documentElement.dir==='rtl'
  const lang=document.documentElement.lang.slice(0,2)
- const labels=({ar:['السابق','التالي','معرض الأنظمة','عرض'],en:['Previous','Next','System showcase','Demo'],de:['Zurück','Weiter','Systemübersicht','Demo']})[lang]||['Previous','Next','System showcase','Demo']
+ const labels=({ar:['السابق','التالي','معرض الأنظمة','عرض'],en:['Previous','Next','System showcase','View'],de:['Zurück','Weiter','Systemübersicht','Ansicht']})[lang]||['Previous','Next','System showcase','Demo']
  let active=0, timer, startX, paused=reduced.matches, hovering=false, onscreen=true
  const controls=document.createElement('div')
  controls.className='device-controls'
@@ -38,8 +39,10 @@
    word.textContent=item.textContent
    device.href='#'+item.dataset.ref
    device.setAttribute('aria-label',item.textContent)
-   device.querySelector('.notebook img').src=item.dataset.img+'.jpg'
-   device.querySelector('.handset img').src=item.dataset.img+'-mobile.jpg'
+   const extension=item.dataset.extension||'.jpg'
+   device.querySelector('.notebook img').src=item.dataset.img+extension
+   device.querySelector('.handset img').src=item.dataset.img+'-mobile'+extension
+   if(caseNote){caseNote.textContent=item.dataset.caseNote||'';caseNote.hidden=!item.dataset.caseNote}
    count.setAttribute('aria-live',manual?'polite':'off')
    count.textContent=labels[3]+' '+(active+1)+' / '+options.length
    if(!reduced.matches&&device.animate){
