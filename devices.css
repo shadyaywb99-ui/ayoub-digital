@@ -41,3 +41,5 @@ html[dir=rtl] .pitch h1{letter-spacing:0;line-height:1.43;min-height:2.86em}
 @media(prefers-reduced-motion:reduce){.handset{transition:none}.devices:hover .handset{transform:rotate(-4deg)}}
 
 .device-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:12px}.device-controls button{border:1px solid #b5c5b8;border-radius:10px;background:white;color:#103d34;padding:8px 14px;font-size:14px;cursor:pointer}.device-controls button:hover{background:#e8f4ee}.device-count{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;color:#466078}.showroom :is(button,a):focus-visible{outline:3px solid #007060;outline-offset:4px}.switcher button,.device-controls button{min-height:44px}
+
+.device-case-note{font-size:13px;text-align:center;color:#466078;margin:10px auto 0;max-width:48ch}.device-case-note[hidden]{display:none}
