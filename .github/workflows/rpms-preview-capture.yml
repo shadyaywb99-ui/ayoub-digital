@@ -28,16 +28,23 @@ jobs:
         working-directory: rpms-source
         env:
           VITE_API_URL: http://127.0.0.1:4173
-      - run: npm install --no-save --no-package-lock playwright@1.58.2
-        working-directory: rpms-source
-      - run: npx playwright install --with-deps chromium
-        working-directory: rpms-source
+      - run: npm install --prefix /tmp/rpms-browser --no-save --no-audit --no-fund playwright@1.58.2
+      - run: /tmp/rpms-browser/node_modules/.bin/playwright install --with-deps chromium
       - run: |
           cp scripts/capture-rpms.cjs rpms-source/capture-rpms.cjs
           cd rpms-source
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/rpms-preview.log 2>&1 &
-          node capture-rpms.cjs
+          NODE_PATH=/tmp/rpms-browser/node_modules node capture-rpms.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: rpms-screenshots
           path: rpms-source/screens/*.jpg
+      - name: Export sample screenshot bytes for portfolio review
+        run: |
+          python - <<'PY'
+          import base64, pathlib
+          for p in sorted(pathlib.Path('rpms-source/screens').glob('*.jpg')):
+              data=base64.b64encode(p.read_bytes()).decode('ascii')
+              for i in range(0,len(data),6000):
+                  print('RPMS_CAPTURE '+p.name+' '+str(i//6000)+' '+data[i:i+6000])
+          PY
