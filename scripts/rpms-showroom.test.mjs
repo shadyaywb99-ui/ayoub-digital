@@ -43,14 +43,20 @@ test('reveal is progressive, honors reduced motion, and quote-only cards stay sa
   assert.match(showcase,/if \(!demo\) continue/);
 });
 
-test('portfolio uses original RPMS screenshots and no synthetic studio photo',async()=>{
+test('portfolio uses original RPMS screenshots and clearly labels the founder brand concept',async()=>{
   for (const prefix of ['', 'en-', 'de-']) {
     const asset=prefix===''?'ar-rpms-real':'en-rpms-real';
     for (const page of ['index.html','work.html']) {
       const html=await read(prefix+page);
       const card=html.match(/<article id="rpms"[\s\S]*?<\/article>/)[0];
       assert.ok(card.includes('src="'+asset+'.svg"'));
-      assert.doesNotMatch(html,/src="founder\.jpg"/);
+      if(page==='index.html'){
+        const founder=html.match(/<section class="flow-story founder-profile" id="founder"[\s\S]*?<\/section>/)[0];
+        assert.match(founder,/src="founder\.jpg"/);
+        assert.match(founder,/class="founder-visual-label"/);
+        assert.match(founder,/href="#contact"/);
+        assert.doesNotMatch(founder,/تصميم توضيحي بالذكاء الاصطناعي|AI illustration|KI-Visualisierung/);
+      }
       if(page==='index.html'){
         const section=html.match(/<article class="spot project-showcase" id="featured-rpms"[\s\S]*?<\/article>/)[0];
         assert.ok(section.includes('src="'+asset+'.svg"'));
