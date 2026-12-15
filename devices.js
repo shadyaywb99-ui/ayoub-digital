@@ -55,7 +55,7 @@
  motion.onclick=()=>{paused=!paused;schedule()}
  root.addEventListener('mouseenter',()=>{hovering=true;schedule()})
  root.addEventListener('mouseleave',()=>{hovering=false;schedule()})
- root.addEventListener('focusin',()=>{paused=true;schedule()})
+ root.addEventListener('focusin',e=>{if(e.target!==motion){paused=true;schedule()}})
  root.addEventListener('keydown',e=>{
    if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
    if(!e.target.matches('button,a'))return
