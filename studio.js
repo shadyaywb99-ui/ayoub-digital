@@ -44,7 +44,7 @@ if(form){
  for(const [name,label,type] of [['email',contactLabels.email,'email'],['phone',contactLabels.phone,'tel']]){
   const wrapper=document.createElement('label');
   const input=document.createElement('input');
-  input.type=type;input.name=name;input.dataset.label=label;input.maxLength=160;
+  input.type=type;input.name=name;input.dataset.label=label;input.maxLength=name==='phone'?80:160;
   input.autocomplete=name==='email'?'email':'tel';input.dir='auto';
   wrapper.append(label,input);contactFields.append(wrapper)
  }
@@ -53,7 +53,12 @@ if(form){
  const consentInput=document.createElement('input');
  consentInput.type='checkbox';consentInput.name='consent';consentInput.id='company-consent';
  consent.append(consentInput,document.createTextNode(' '+consentLabel));
- const actions=form.querySelector('.actions');
+ const actions=form.querySelector(':scope > .actions');
+ const direct=document.createElement('button');
+ direct.value='direct';
+ direct.textContent={ar:'إرسال الطلب مباشرة',en:'Submit enquiry',de:'Anfrage senden'}[lang];
+ actions.querySelector('[value=preview]').after(direct);
+ consentInput.style.cssText='width:20px;height:20px;vertical-align:middle;accent-color:#b4ed64';
  if(actions){actions.before(contactFields);actions.before(consent)}
  form.oninput=()=>{details.hidden=true;status.textContent='';sessionStorage.removeItem('ayoub-request-id')};
  for(const a of document.querySelectorAll('[data-choice]'))a.onclick=()=>{select.selectedIndex=Number(a.dataset.choice);form.oninput()};
@@ -66,27 +71,35 @@ if(form){
  const body=buildRequest(subject,name,request,fields),mail='shadyaywb99@gmail.com';
  bodyText.textContent=body;details.hidden=false;
  const mode=e.submitter?.value||'preview';
- const sendModes=new Set(['wa','gmail','mail']);
+ const sendModes=new Set(['direct']);
  const email=form.querySelector('[name="email"]').value.trim(),phone=form.querySelector('[name="phone"]').value.trim();
  if(sendModes.has(mode)&&!email&&!phone){status.textContent={ar:'أدخل بريدك أو رقم واتساب للرد عليك.',en:'Add your email or WhatsApp number so we can reply.',de:'Bitte E-Mail oder WhatsApp-Nummer für die Antwort angeben.'}[lang];return}
  if(sendModes.has(mode)&&!consentInput.checked){status.textContent={ar:'وافق على حفظ بياناتك والرد عليك قبل الإرسال.',en:'Consent to saving your details and replying before sending.',de:'Bitte stimmen Sie der Speicherung und Antwort zu.'}[lang];return}
  if(sendModes.has(mode)){
+  if(direct.disabled)return;
   const requestId=sessionStorage.getItem('ayoub-request-id')||crypto.randomUUID();
   sessionStorage.setItem('ayoub-request-id',requestId);
+  direct.disabled=true;
+  status.textContent={ar:'جارٍ الإرسال…',en:'Sending…',de:'Wird gesendet…'}[lang];
   try{
-   const response=await fetch(companyApi,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+   const response=await fetch(companyApi,{method:'POST',signal:AbortSignal.timeout(60000),headers:{'Content-Type':'application/json'},body:JSON.stringify({
     customer:{name,company:'',email,phone,source:src,consent:'1'},
     service:select.value,
     priority:'normal',
-    brief:body,
+    brief:request,
     budget:form.querySelector('[name="budget"]').value.trim(),
     timeline:form.querySelector('[name="timeframe"]').value.trim(),
     idempotency:requestId
    })});
    if(!response.ok)throw Error('request');
+   const result=await response.json();
+   if(!result.lead_id)throw Error('missing receipt');
+   if(sessionStorage.getItem('ayoub-request-id')===requestId)
+    status.textContent={ar:'استلمنا طلبك رقم ',en:'Enquiry received · ',de:'Anfrage eingegangen · '}[lang]+result.lead_id;
   }catch{
-   status.textContent={ar:'تعذّر حفظ الطلب على النظام. يمكنك إرساله من التطبيق.',en:'The request could not be saved. You can still send it from the app.',de:'Die Anfrage konnte nicht gespeichert werden. Sie können sie dennoch in der App senden.'}[lang];
-  }
+   status.textContent={ar:'تعذّر تأكيد الاستلام. أعد المحاولة أو تواصل عبر واتساب.',en:'Receipt not confirmed. Retry or contact us via WhatsApp.',de:'Eingang unbestätigt. Bitte erneut versuchen oder per WhatsApp melden.'}[lang];
+  }finally{direct.disabled=false}
+  return
  }
  if(mode==='preview'){details.open=true;status.textContent=form.dataset.ready;return}
  if(mode==='copy'){details.open=true;try{await navigator.clipboard.writeText(body);status.textContent=form.dataset.copied}catch{status.textContent=details.querySelector('summary').textContent}}
