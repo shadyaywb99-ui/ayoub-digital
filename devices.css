@@ -76,3 +76,14 @@ html[dir=rtl] .project-showcase .pitch :is(h1,h2){line-height:1.43;letter-spacin
 .project-jump a{font-size:13px;padding:7px 12px}
 }
 @media(prefers-reduced-motion:reduce){.project-showcase .handset{transition:none}}
+
+/* Identity block replaces the synthetic studio image. */
+.flow-story .founder-brand{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px;min-height:300px;padding:clamp(28px,5vw,60px);border:1px solid #d5e5e0;border-radius:22px;background:#edf5ef;color:#103d34}
+.flow-story .founder-brand img{width:80px;height:80px;object-fit:contain;display:block;border-radius:0;box-shadow:none;background:transparent}
+.flow-story .founder-brand span{font-size:13px;font-weight:700;letter-spacing:.18em}
+.flow-story .founder-brand strong{font-size:clamp(25px,3vw,39px);line-height:1.45}
+.flow-story .founder-brand small{color:#466078}
+.project-showcase .pitch :is(h1,h2){font-size:clamp(32px,3.8vw,56px)}
+.project-showcase .devices img{object-fit:contain}
+.project-showcase .notebook{background:#12181b;box-shadow:0 1px 0 2px #879397,0 24px 36px -12px #112d3840}
+.project-showcase .handset{background:#12181b;box-shadow:0 1px 0 2px #8e9396,0 20px 30px -10px #112d3840}
