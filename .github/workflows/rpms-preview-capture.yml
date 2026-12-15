@@ -1,0 +1,43 @@
+name: RPMS portfolio capture
+on:
+  push:
+    branches: [portfolio/professional-copy-real-previews]
+    paths: ['.github/workflows/rpms-preview-capture.yml','scripts/capture-rpms.cjs']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: shadyaywb99-ui/RPMS-Frontend
+          ref: 21f31562a204d9c3b94f23a465b5ae872b0f1902
+          path: rpms-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+        working-directory: rpms-source
+      - run: npm run build
+        working-directory: rpms-source
+        env:
+          VITE_API_URL: http://127.0.0.1:4173
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+        working-directory: rpms-source
+      - run: npx playwright install --with-deps chromium
+        working-directory: rpms-source
+      - run: |
+          cp scripts/capture-rpms.cjs rpms-source/capture-rpms.cjs
+          cd rpms-source
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/rpms-preview.log 2>&1 &
+          node capture-rpms.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpms-screenshots
+          path: rpms-source/screens/*.jpg
