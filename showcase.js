@@ -30,12 +30,16 @@
     return !(event.ctrlKey || event.shiftKey || event.altKey || event.metaKey)
   }
   for (const card of document.querySelectorAll('.industry-grid article')) {
-    const [demo, quote] = card.querySelectorAll('a')
+    const links = [...card.querySelectorAll('a')]
+    const quote = links.at(-1)
+    const demo = links.length > 1 ? links[0] : null
+    if (!quote) continue
     quote.onclick = event => {
       if (!plainClick(event)) return
       event.preventDefault()
       prepare(card)
     }
+    if (!demo) continue
     const preview = new URL(demo.href)
     if (!preview.pathname.endsWith('demo.html')) continue
     preview.searchParams.set('preview', '1')
