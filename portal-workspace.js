@@ -96,16 +96,35 @@ window.createPortalWorkspace=function(ctx){
   if(!isStaff())return;
   const f=form(area,t('إرسال مستند للعميل','Issue a document','Dokument freigeben'),async v=>{
    if(['quote','invoice'].includes(v.kind)&&!v.amount)throw Error('Amount required');
+   if(v.kind==='invoice'&&(!(Number(v.amount)>0)||rows.some(d=>d.kind==='invoice')))throw Error('One positive final invoice required');
    if(!window.confirm(t('تأكيد إتاحة المستند للعميل؟','Release this document to the client?','Dokument für Kunden freigeben?')))return '';
    await insert('portal_documents',{...v,request_id:getId(),amount:v.amount||null,currency:v.amount?v.currency:null});return reload();
   });
-  field(f,'kind',t('النوع','Type','Typ'),'select',kinds);
+  field(f,'kind',t('النوع','Type','Typ'),'select',Object.fromEntries(Object.entries(kinds).filter(([kind])=>kind!=='invoice'||!rows.some(d=>d.kind==='invoice'))));
   field(f,'reference',t('مرجع فريد','Unique reference','Referenz'),'text',90);
   field(f,'body',t('التفاصيل والشروط','Scope and terms','Umfang und Bedingungen'),'textarea',6000);
   const amount=field(f,'amount',t('القيمة للعرض أو الفاتورة','Quote or invoice amount','Betrag für Angebot oder Rechnung'),'number',0,false);
   amount.step='0.01';amount.min='0';
   field(f,'currency',t('العملة','Currency','Währung'),'select',Object.fromEntries(['USD','EUR','GBP','SAR','AED','QAR','KWD','SYP'].map(s=>[s,s])));
   submit(f,t('مشاركة','Share','Freigeben'))
+ }
+ function payment(parent,invoice,confirmed,owner){
+  const area=panel(parent,t('الدفع والتسليم','Payment and delivery','Zahlung und Lieferung'));
+  if(!invoice){node('p',area,t('بانتظار الفاتورة النهائية. التسليم مقفل.','Awaiting final invoice. Delivery is locked.','Schlussrechnung ausstehend. Lieferung gesperrt.'));return;}
+  const amount=new Intl.NumberFormat(lang,{style:'currency',currency:invoice.currency}).format(invoice.amount);
+  node('strong',area,invoice.reference+' · '+amount);
+  node('p',area,confirmed?t('تم تأكيد استلام الحوالة.','Bank transfer confirmed.','Banküberweisung bestätigt.'):t('بانتظار تأكيد استلام الحوالة من الإدارة. إرسال إيصال لا يفتح التسليم.','Awaiting confirmation of the bank transfer by the owner. A receipt does not unlock delivery.','Bestätigung des Zahlungseingangs durch den Inhaber ausstehend. Ein Beleg gibt die Lieferung nicht frei.'));
+  if(!owner||confirmed)return;
+  const f=form(area,t('تأكيد وصول الحوالة إلى الحساب','Confirm funds received in bank account','Zahlungseingang auf dem Bankkonto bestätigen'),async v=>{
+   if(Number(v.received_amount)!==Number(invoice.amount)||v.currency!==invoice.currency||!v.transfer_reference.trim())throw Error('Transfer does not match invoice');
+   if(!window.confirm(t('هل تحققت من وصول كامل المبلغ إلى حسابك البنكي؟ هذا التأكيد يفتح التسليم ولا يمكن التراجع عنه من البوابة.','Have you verified the full amount in your bank account? This unlocks delivery and cannot be undone in the portal.','Haben Sie den vollständigen Eingang auf Ihrem Bankkonto geprüft? Dies gibt die Lieferung frei und kann im Portal nicht rückgängig gemacht werden.')+' '+amount))return '';
+   await insert('portal_payment_confirmations',{request_id:getId(),invoice_id:invoice.id,received_amount:v.received_amount,currency:v.currency,transfer_reference:v.transfer_reference.trim()});
+   return reload();
+  });
+  const a=field(f,'received_amount',t('المبلغ المستلم فعلياً','Actual amount received','Tatsächlich erhaltener Betrag'),'number');a.min='0.01';a.step='0.01';
+  field(f,'currency',t('عملة الحوالة','Transfer currency','Überweisungswährung'),'select',Object.fromEntries(['USD','EUR','GBP','SAR','AED','QAR','KWD','SYP'].map(s=>[s,s]))).value=invoice.currency;
+  field(f,'transfer_reference',t('مرجع الحركة البنكية (خاص)','Bank transaction reference (private)','Banktransaktionsreferenz (privat)'),'text',120);
+  submit(f,t('تأكيد الاستلام وفتح التسليم','Confirm receipt and unlock delivery','Eingang bestätigen und Lieferung freigeben'));
  }
  function support(parent,tickets){
   const area=panel(parent,t('الدعم الفني','Support','Support'));
@@ -146,10 +165,10 @@ window.createPortalWorkspace=function(ctx){
    })
   }
   if(!isStaff())return;
-  const f=form(area,t('تسليم ملف','Deliver file','Datei bereitstellen'),async({file})=>{
+  const f=form(area,t('تجهيز ملف للتسليم بعد الدفع','Stage file for delivery after payment','Datei für Lieferung nach Zahlung bereitstellen'),async({file})=>{
    const ext={'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg'}[file.type];
    if(!ext||file.size>5242880||!file.size)throw Error('Unsupported file');
-   if(!window.confirm(t('مشاركة الملف مع العميل؟','Share file with this client?','Datei mit Kunden teilen?')))return '';
+   if(!window.confirm(t('تجهيز الملف؟ لن يتمكن العميل من تنزيله قبل تأكيد الدفع.','Stage this file? The client cannot download it before payment is confirmed.','Datei bereitstellen? Der Kunde kann sie erst nach Zahlungsbestätigung herunterladen.')))return '';
    await storage(bucket+'/'+id+'/'+Date.now()+'.'+ext,'POST',file);return reload();
   });
   field(f,'file','PDF, PNG, JPG · 5 MB','file').accept='application/pdf,image/png,image/jpeg';submit(f)
@@ -157,10 +176,14 @@ window.createPortalWorkspace=function(ctx){
  async function show(id){
   extra.replaceChildren();
   const filter={request_id:'eq.'+id,order:'created_at.desc',limit:'100'};
-  const [docs,tickets]=await Promise.all([read('portal_documents',filter),read('portal_tickets',filter)]);
+  const [docs,tickets,confirmations,owners]=await Promise.all([read('portal_documents',filter),read('portal_tickets',filter),read('portal_payment_confirmations',{select:'request_id,invoice_id,confirmed_at',request_id:'eq.'+id}),isStaff()?read('portal_payment_owners',{select:'user_id'}):Promise.resolve([])]);
   const choices=docs.length?await read('portal_decisions',{document_id:'in.('+docs.map(d=>d.id).join(',')+')'}):[];
   if(getId()!==id||!getSession())return;
-  documents(extra,docs,choices);support(extra,tickets);
+  const invoice=docs.find(d=>d.kind==='invoice');
+  const confirmed=!!invoice&&confirmations.some(c=>c.invoice_id===invoice.id&&c.request_id===id);
+  const owner=isStaff()&&owners.some(o=>o.user_id===getSession()?.user?.id);
+  documents(extra,docs,choices);payment(extra,invoice,confirmed,owner);support(extra,tickets);
+  if(!isStaff()&&!confirmed)return;
   try{await files(extra,id)}catch{node('p',extra,t('تعذر تحميل الملفات.','Files unavailable.','Dateien nicht verfügbar.'))}
  }
  return {account,show,reset(){extra.replaceChildren();profile.replaceChildren()}};

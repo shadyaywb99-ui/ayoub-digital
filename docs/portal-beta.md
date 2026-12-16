@@ -21,3 +21,11 @@ The interface now distinguishes throttling and saved changes followed by a faile
 ## Public beta, 2026-12-13
 
 Custom Gmail SMTP was saved and verified by a message to a non-team plus address on the same mailbox. The link opened the published portal, confirmed a new non-staff account and displayed no other customer requests. Logout returned to the login form. This does not measure delivery to other providers. Monitor bounces and rate limits. The three languages share the configured Supabase callback, which opens in Arabic.
+
+## Manual bank transfer and release, 2026-12-16
+
+A request has at most one final invoice with a positive amount. The verified company owner (not ordinary staff) manually enters the exact received amount, currency and unique bank transaction reference after checking their bank account. The bank reference is private; only invoice identity and confirmation time are exposed to authorized portal users. The confirmation cannot be edited or deleted via the portal. A correction, refund, or split-payment workflow requires a separate administrative process; no bank API is connected.
+
+Staff can stage delivery documents and files before payment. Database policies deny customer access to both until owner confirmation, even when a direct Storage API URL is used. This also applies to previously uploaded but unconfirmed files. Staff can still prepare and review work. Invoice details can include bank transfer instructions; do not enter bank credentials. The workspace shows the payment state in Arabic, English and German.
+
+The rollback-only SQL acceptance test requires an isolated QA request and a pre-staged delivery file with no invoice or payment; do not run it on a populated customer project. The live database check used a test request and rolled back. It checked the owner, ordinary staff, customer and unrelated user, including rejection of an incorrect amount. No actual payment was confirmed. Frontend VM checks cover the three localized workspaces and five payment states. The quality review, project execution, and automatic owner notifications still need an actual agent/job runtime; this gate is not proof of those systems.
