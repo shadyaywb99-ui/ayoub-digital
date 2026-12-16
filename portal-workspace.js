@@ -126,6 +126,15 @@ window.createPortalWorkspace=function(ctx){
   field(f,'transfer_reference',t('مرجع الحركة البنكية (خاص)','Bank transaction reference (private)','Banktransaktionsreferenz (privat)'),'text',120);
   submit(f,t('تأكيد الاستلام وفتح التسليم','Confirm receipt and unlock delivery','Eingang bestätigen und Lieferung freigeben'));
  }
+ function operations(parent,jobs,events){
+  const area=panel(parent,t('متابعة التشغيل الخاصة بالمالك','Owner operations','Inhaber-Betrieb'));
+  const stageNames={intake:t('استقبال','Intake','Annahme'),scope:t('متطلبات','Scope','Umfang'),quote:t('تسعير','Quote','Angebot'),contract:t('اتفاق','Contract','Vertrag'),planning:t('تخطيط','Planning','Planung'),build:t('تنفيذ','Build','Umsetzung'),testing:t('اختبار','Testing','Test'),security:t('أمان','Security','Sicherheit'),documentation:t('توثيق','Documentation','Dokumentation'),delivery:t('تسليم','Delivery','Lieferung'),support:t('دعم','Support','Support')};
+  const stateNames={waiting_for_worker:t('بانتظار تشغيل المحرك الذكي','Waiting for agent runtime','Warten auf Assistenzsystem'),queued:t('في الانتظار','Queued','Warteschlange'),running:t('قيد المعالجة','Running','In Arbeit'),blocked:t('متوقف للمراجعة','Blocked for review','Prüfung erforderlich'),completed:t('مكتمل','Completed','Abgeschlossen'),failed:t('تعذر التنفيذ','Failed','Fehlgeschlagen')};
+  const eventNames={request_received:t('طلب جديد','New request','Neue Anfrage'),payment_confirmed:t('تأكيد الحوالة','Payment confirmed','Zahlung bestätigt'),worker_blocked:t('توقف المعالجة','Processing blocked','Verarbeitung blockiert'),quality_passed:t('اجتاز فحص الجودة','Quality passed','Qualität geprüft'),delivery_ready:t('جاهز للتسليم','Ready for delivery','Lieferbereit'),delivered:t('تم التسليم','Delivered','Geliefert')};
+  if(!jobs.length)node('p',area,t('طلب قديم، لم يُدرج تلقائياً.','Existing request; not automatically queued.','Bestehende Anfrage; nicht automatisch eingeplant.'));
+  for(const j of jobs)node('strong',area,stageNames[j.stage]+' · '+stateNames[j.state]);
+  for(const e of events)node('p',area,eventNames[e.kind]+' · '+new Date(e.created_at).toLocaleString(lang));
+ }
  function support(parent,tickets){
   const area=panel(parent,t('الدعم الفني','Support','Support'));
   if(!isStaff()){
@@ -183,6 +192,13 @@ window.createPortalWorkspace=function(ctx){
   const confirmed=!!invoice&&confirmations.some(c=>c.invoice_id===invoice.id&&c.request_id===id);
   const owner=isStaff()&&owners.some(o=>o.user_id===getSession()?.user?.id);
   documents(extra,docs,choices);payment(extra,invoice,confirmed,owner);support(extra,tickets);
+  if(owner){
+   try{
+    const [jobs,events]=await Promise.all([read('portal_agent_jobs',{request_id:'eq.'+id,select:'stage,state,updated_at'}),read('portal_owner_events',{request_id:'eq.'+id,select:'kind,created_at',order:'created_at.desc',limit:'30'})]);
+    if(getId()!==id||!getSession())return;
+    operations(extra,jobs,events);
+   }catch{node('p',extra,t('تعذر تحميل حالة التشغيل.','Operations unavailable.','Betriebsstatus nicht verfügbar.'))}
+  }
   if(!isStaff()&&!confirmed)return;
   try{await files(extra,id)}catch{node('p',extra,t('تعذر تحميل الملفات.','Files unavailable.','Dateien nicht verfügbar.'))}
  }

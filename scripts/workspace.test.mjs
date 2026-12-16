@@ -42,12 +42,13 @@ for(const [staff,owner,paid] of [[false,false,false],[true,false,false],[true,tr
   const w=window.createPortalWorkspace({item,root:{dataset:{}},getSession:()=>({access_token:'fixture',user:{id:'u'}}),getId:()=> 'r',isStaff:()=>staff,action:f=>f(),query:t=>t,detail:async()=>{},api:async(t)=>{
    return t==='portal_documents'?[{kind:'invoice',reference:'I',id:'i',amount:20,currency:'EUR'}]:
     t==='portal_payment_confirmations'&&paid?[{invoice_id:'i',request_id:'r'}]:
-    t==='portal_payment_owners'&&owner?[{user_id:'u'}]:[];
+    t==='portal_payment_owners'&&owner?[{user_id:'u'}]:t==='portal_agent_jobs'?[{stage:'intake',state:'waiting_for_worker'}]:t==='portal_owner_events'?[{kind:'request_received',created_at:'2026-12-16T12:00:00Z'}]:[];
   }});
   await w.show('r');
   const all=e=>[e,...e.children.flatMap(all)];
   const nodes=all(els.detail);
   assert.equal(nodes.some(n=>n.name==='transfer_reference'),owner&&!paid);
+  assert.equal(nodes.some(n=>n.text==='Intake · Waiting for agent runtime'),owner);
   assert.equal(nodes.some(n=>n.text==='Bank transfer confirmed.'),paid);
   assert.equal(downloads,staff||paid?1:0);
   assert.equal(nodes.some(n=>n.name==='file'),staff);
