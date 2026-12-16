@@ -42,3 +42,26 @@ html[dir=rtl] .ad-intro h1{letter-spacing:0;line-height:1.42}
 html[dir=rtl] .studio .pitch h2#featured-rpms-title{line-height:1.43}
 @media(max-width:980px){.studio .ad-intro{grid-template-columns:1fr;gap:25px}.ad-intro .ad-film{width:min(100%,740px)}.ad-price-grid{grid-template-columns:1fr 1fr}.ad-price:last-child{grid-column:1/-1}}
 @media(max-width:650px){.studio .ad-intro{border-radius:19px;padding:24px 18px;margin-top:14px}.ad-intro h1,html[dir=rtl] .ad-intro h1{font-size:clamp(30px,7.8vw,42px);margin:11px 0 12px}.ad-intro p{font-size:16px}.ad-intro .actions a{font-size:14px}.ad-film video{border-radius:11px}.ad-film figcaption{font-size:12px}.ad-price-grid{grid-template-columns:1fr}.ad-price:last-child{grid-column:auto}.ad-pricing{padding:22px 16px;border-radius:18px}.ad-pricing-head>a{font-size:14px}.studio .pitch h2#featured-rpms-title{font-size:clamp(30px,7vw,47px)}}
+
+/* Pricing directory: explicit currency and a compact, readable list for every service. */
+.ad-pricing.ad-directory{margin:32px 0 48px;padding:clamp(20px,3.5vw,42px);background:#f6faf5;border:1px solid #d5e4d9}
+.ad-directory .ad-pricing-head{align-items:center;gap:18px;margin-bottom:20px}
+.ad-directory .ad-pricing-head p{font-size:17px;color:#23443a;max-width:65ch}
+.ad-directory .ad-pricing-head .ad-download{display:inline-flex;align-items:center;gap:6px;background:white;border:1px solid #9cb9a8;border-radius:10px;padding:11px 15px;text-decoration:none;color:#103d34;font-weight:700;font-size:15px}
+.ad-directory .ad-download:hover{background:#def7ab}
+.ad-pricing-list{display:grid;gap:8px}
+.ad-service-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(112px,.8fr) minmax(135px,.8fr);align-items:center;gap:clamp(12px,1.8vw,23px);background:#fff;border:1px solid #d5e4d9;border-radius:12px;padding:16px 18px}
+.ad-service-row h3{font-size:clamp(18px,1.65vw,23px);line-height:1.38;color:#123d34;margin:0}
+.ad-service-row .ad-service-desc{font-size:16px;line-height:1.62;color:#23443a;max-width:none;margin:0}
+.ad-list-amount{display:flex;flex-direction:column;gap:1px;justify-content:center;align-items:flex-start;white-space:nowrap}
+.ad-list-amount .ad-from{font-weight:650;font-size:13px;color:#365d4e}
+.ad-list-amount bdi{font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(26px,2.3vw,35px);line-height:1.24;color:#103d34;letter-spacing:-.7px}
+.ad-list-amount .ad-currency{font-size:14px;font-weight:700;letter-spacing:0}
+.ad-directory .ad-request{border-radius:9px;background:#103d34;color:white;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:15px;min-height:46px;padding:10px 12px}
+.ad-directory .ad-request:hover{background:#2c6855}
+.ad-directory .ad-special{margin:14px 0 0;padding:clamp(15px,2vw,24px);border-radius:12px;border:1px solid #c1d4c5;background:#eaf3e9;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.ad-directory .ad-special h3{color:#103d34;font-size:20px;margin:0 0 6px}
+.ad-directory .ad-special p{font-size:16px;color:#23443a;max-width:none;margin:0}
+.ad-directory .ad-fineprint{font-size:15px;font-weight:500;color:#23443a;line-height:1.7;margin:15px 0 0}
+@media(max-width:850px){.ad-directory .ad-service-row{grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;padding:15px}.ad-service-row .ad-list-amount{grid-row:1;grid-column:2}.ad-service-row .ad-service-desc{grid-column:1/-1}.ad-service-row .ad-request{grid-column:1/-1}.ad-directory .ad-special{grid-template-columns:1fr}.ad-directory .ad-pricing-head .ad-download{width:100%;justify-content:center}}
+@media(max-width:420px){.ad-pricing.ad-directory{padding:17px 12px}.ad-service-row h3{font-size:17px}.ad-service-row .ad-service-desc{font-size:15px}.ad-list-amount bdi{font-size:27px}}
