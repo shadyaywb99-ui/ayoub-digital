@@ -97,8 +97,20 @@ if(form){
    if(!response.ok)throw Error('request');
    const result=await response.json();
    if(!result.lead_id)throw Error('missing receipt');
-   if(sessionStorage.getItem('ayoub-request-id')===requestId)
+   if(sessionStorage.getItem('ayoub-request-id')===requestId){
     status.textContent={ar:'استلمنا طلبك رقم ',en:'Enquiry received · ',de:'Anfrage eingegangen · '}[lang]+result.lead_id;
+    if(typeof result.portal_url==='string'){
+     try{
+      const portal=new URL(result.portal_url);
+      if(portal.origin===new URL(companyApi).origin&&portal.pathname==='/client'&&!portal.search&&/^#[A-Za-z0-9_-]{43}$/.test(portal.hash)){
+       const link=document.createElement('a');
+       link.href=portal.href;link.target='_blank';link.rel='noopener noreferrer';
+       link.textContent={ar:'افتح بوابة مشروعك الخاصة',en:'Open your private project portal',de:'Privates Projektportal öffnen'}[lang];
+       status.append(document.createTextNode(' · '),link);
+      }
+     }catch{}
+    }
+   }
   }catch{
    status.textContent={ar:'تعذّر تأكيد الاستلام. أعد المحاولة أو تواصل عبر واتساب.',en:'Receipt not confirmed. Retry or contact us via WhatsApp.',de:'Eingang unbestätigt. Bitte erneut versuchen oder per WhatsApp melden.'}[lang];
   }finally{direct.disabled=false}
