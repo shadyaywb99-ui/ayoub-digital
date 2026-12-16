@@ -12,6 +12,8 @@ const select=q('select');
 const demoServices=Object.freeze({POS:8,Restaurant:9,Clinic:10});
 const serviceParam=params.get('service');
 const demoParam=params.get('demo');
+const launchPackage=params.get('package');
+const launchPackages=Object.freeze({starter:{ar:'الباقة الاقتصادية (ابتداءً من 150 دولار)',en:'Starter package (from USD 150)',de:'Basis-Paket (ab 150 USD)'},professional:{ar:'الباقة الاحترافية (ابتداءً من 350 دولار)',en:'Professional package (from USD 350)',de:'Professional-Paket (ab 350 USD)'},advanced:{ar:'الباقة المتقدمة (ابتداءً من 650 دولار)',en:'Advanced package (from USD 650)',de:'Erweitertes Paket (ab 650 USD)'}});
 if(select){
  const index=Object.hasOwn(demoServices,demoParam)?demoServices[demoParam]:serviceParam!==null&&/^\d{1,2}$/.test(serviceParam)?Number(serviceParam):-1;
  if(index>=0&&index<select.options.length)select.selectedIndex=index;
@@ -19,6 +21,7 @@ if(select){
 for(const a of document.querySelectorAll('a[data-local]')){
  const u=new URL(a.href);
  if(a.hreflang){u.hash=location.hash;if(select)u.searchParams.set('service',select.selectedIndex);
+ if(Object.hasOwn(launchPackages,launchPackage))u.searchParams.set('package',launchPackage);
  const plan=params.get('plan');if(plan!==null)u.searchParams.set('plan',plan.split(',').filter(v=>/^[0-5]$/.test(v)).join(','));
 }
  if(src!=='web')u.searchParams.set('src',src);
@@ -121,6 +124,7 @@ if(form){
  }
  const demo=params.get('demo');
  if(Object.hasOwn(demoServices,demo))suggest(select.value);
+ if(Object.hasOwn(launchPackages,launchPackage)&&select.selectedIndex===3&&!field.value.trim())suggest(launchPackages[launchPackage][lang]||launchPackages[launchPackage].en);
  const planOptions={"ar":["واجهة للموبايل","أكثر من لغة","لوحة إدارة","بحث وفلاتر","نموذج تواصل","استضافة وصيانة"],"en":["Mobile layout","Multiple languages","Admin dashboard","Search and filters","Contact form","Hosting and maintenance"],"de":["Mobiles Layout","Mehrere Sprachen","Verwaltungsoberfläche","Suche und Filter","Kontaktformular","Hosting und Wartung"]};
  if(params.has('plan')&&!field.value.trim()){
   const selected=[...new Set((params.get('plan')||'').split(',').filter(v=>/^[0-5]$/.test(v)))];
