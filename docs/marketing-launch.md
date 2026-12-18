@@ -13,9 +13,9 @@ The quote draft includes the source and language. This measures submitted inquir
 
 ## Ready-to-publish launch copy
 
-Arabic: عندك مطعم أو محل أو مكتب عقاري وبدك تطوّر حضورك الرقمي؟ في Ayoub Digital فيك تجرّب نماذج تفاعلية وتشوف كيف ممكن يشتغل مشروعك قبل ما تطلب عرض سعر. جرّبها من الرابط وخبرنا شو بتحتاج: https://shadyaywb99-ui.github.io/ayoub-digital/?src=facebook#industries
+Arabic: عندك مطعم أو محل أو مكتب عقاري وبدك تطوّر حضورك الرقمي؟ في NOVA ROW فيك تجرّب نماذج تفاعلية وتشوف كيف ممكن يشتغل مشروعك قبل ما تطلب عرض سعر. جرّبها من الرابط وخبرنا شو بتحتاج: https://shadyaywb99-ui.github.io/ayoub-digital/?src=facebook#industries
 
-English: Building a website for an Arabic-speaking audience? Explore Ayoub Digital's interactive property, retail, restaurant and scheduling prototypes, then plan your own project and request a written quote: https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html?src=agency#industries
+English: Building a website for an Arabic-speaking audience? Explore NOVA ROW's interactive property, retail, restaurant and scheduling prototypes, then plan your own project and request a written quote: https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html?src=agency#industries
 
 ## Weekly routine
 

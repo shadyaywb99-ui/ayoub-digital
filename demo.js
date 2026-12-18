@@ -13,7 +13,7 @@ function draw(){
  return k?`<div class="line"><strong>${n} × ${k}</strong><b>${money(k*c)}</b><div><button data-op="minus${i}" aria-label="${L[16]} ${n}">−</button><button data-op="plus${i}" aria-label="${L[0]} ${n}">+</button><button data-op="del${i}">${L[15]}</button></div></div>`:''
  }).join('');
  out.innerHTML=`<div class="tiles">${data.map(([n,c],i)=>`<button data-op="add${i}"><strong>${n}</strong><span>${money(c)}</span><small>＋ ${L[0]}</small></button>`).join('')}</div>
- <div id="ticket"><small>AYOUB / DEMO</small><h3>${mode?L[6]:L[7]}</h3>
+ <div id="ticket"><small>NOVA ROW / DEMO</small><h3>${mode?L[6]:L[7]}</h3>
  ${mode?`<label>${L[5]}<select id="table">${Array.from({length:10},(_,i)=>`<option ${i+1===table?'selected':''}>${i+1}</option>`).join('')}</select></label>`:''}
  ${lines||'<p>'+L[1]+'</p>'}<div class="row" aria-live="polite"><b>${L[2]}</b><b id="total" data-cents="${total}">${money(total)}</b></div>
  <button data-op="print" ${total?'':'disabled'}>${L[4]}</button></div>`;

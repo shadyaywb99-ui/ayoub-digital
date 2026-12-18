@@ -1,4 +1,4 @@
-# Ayoub Digital — delivery and launch checklist
+# NOVA ROW — delivery and launch checklist
 
 ## Current scope
 

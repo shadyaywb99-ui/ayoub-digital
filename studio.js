@@ -69,7 +69,7 @@ if(form){
  e.preventDefault();
  const name=form.querySelector('input[required]').value.trim(),request=form.querySelector('textarea').value.trim();
  if(!name||!request){status.textContent=form.dataset.missing;return}
- const subject='Ayoub Digital ['+src+' / '+lang+'] '+select.value;
+ const subject='NOVA ROW ['+src+' / '+lang+'] '+select.value;
  const fields=Array.from(form.querySelectorAll('[data-label]'),el=>({label:el.dataset.label,value:el.value}));
  const body=buildRequest(subject,name,request,fields),mail='shadyaywb99@gmail.com';
  bodyText.textContent=body;details.hidden=false;
