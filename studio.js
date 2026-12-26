@@ -2,7 +2,7 @@ const q=s=>document.querySelector(s),params=new URLSearchParams(location.search)
 const lang=document.documentElement.lang;
 const companyApi='https://ayoub-digital-private.onrender.com/api/public/leads';
 const page=location.pathname.split('/').pop()||'index.html';
-const src=['whatsapp','github','agency','qr','dar','facebook','de','eu','uk','referral'].includes(params.get('src'))?params.get('src'):'web';
+const src=['whatsapp','github','agency','qr','dar','facebook','instagram','de','eu','uk','referral'].includes(params.get('src'))?params.get('src'):'web';
 const file=(code,name)=>code==='ar'?name:code+'-'+name;
 if(['de','en','ar'].includes(params.get('lang'))&&params.get('lang')!==lang){
  const to=file(params.get('lang'),page.replace(/^(de|en)-/,''));
@@ -63,7 +63,17 @@ if(form){
  actions.querySelector('[value=preview]').after(direct);
  consentInput.style.cssText='width:20px;height:20px;vertical-align:middle;accent-color:#b4ed64';
  if(actions){actions.before(contactFields);actions.before(consent)}
- form.oninput=()=>{details.hidden=true;status.textContent='';sessionStorage.removeItem('ayoub-request-id')};
+ status.setAttribute('role','status');
+ let pendingId;
+ function rememberRequest(id){
+  pendingId=id;
+  try{
+   if(id)sessionStorage.setItem('ayoub-request-id',id);
+   else sessionStorage.removeItem('ayoub-request-id');
+  }catch{} // Storage may be disabled. Retain the retry key in memory.
+ }
+ try{pendingId=sessionStorage.getItem('ayoub-request-id')}catch{}
+ form.oninput=()=>{details.hidden=true;status.textContent='';rememberRequest(null)};
  for(const a of document.querySelectorAll('[data-choice]'))a.onclick=()=>{select.selectedIndex=Number(a.dataset.choice);form.oninput()};
  form.onsubmit=async e=>{
  e.preventDefault();
@@ -80,10 +90,13 @@ if(form){
  if(sendModes.has(mode)&&!consentInput.checked){status.textContent={ar:'وافق على حفظ بياناتك والرد عليك قبل الإرسال.',en:'Consent to saving your details and replying before sending.',de:'Bitte stimmen Sie der Speicherung und Antwort zu.'}[lang];return}
  if(sendModes.has(mode)){
   if(direct.disabled)return;
-  const requestId=sessionStorage.getItem('ayoub-request-id')||crypto.randomUUID();
-  sessionStorage.setItem('ayoub-request-id',requestId);
+  const requestId=pendingId||crypto.randomUUID();
+  rememberRequest(requestId);
   direct.disabled=true;
   status.textContent={ar:'جارٍ الإرسال…',en:'Sending…',de:'Wird gesendet…'}[lang];
+  const slow=setTimeout(()=>{
+   if(pendingId===requestId)status.textContent={ar:'لسّا عم ننتظر تأكيد الاستلام. خلي الصفحة مفتوحة وما تعيد الإرسال.',en:'Still waiting for confirmation. Keep this page open without resending.',de:'Wir warten auf die Bestätigung. Bitte die Seite offen lassen und nicht erneut senden.'}[lang];
+  },8000);
   try{
    const response=await fetch(companyApi,{method:'POST',signal:AbortSignal.timeout(60000),headers:{'Content-Type':'application/json'},body:JSON.stringify({
     customer:{name,company:'',email,phone,source:src,consent:'1'},
@@ -97,7 +110,7 @@ if(form){
    if(!response.ok)throw Error('request');
    const result=await response.json();
    if(!result.lead_id)throw Error('missing receipt');
-   if(sessionStorage.getItem('ayoub-request-id')===requestId){
+   if(pendingId===requestId){
     status.textContent={ar:'استلمنا طلبك رقم ',en:'Enquiry received · ',de:'Anfrage eingegangen · '}[lang]+result.lead_id;
     if(typeof result.portal_url==='string'){
      try{
@@ -112,8 +125,15 @@ if(form){
     }
    }
   }catch{
-   status.textContent={ar:'تعذّر تأكيد الاستلام. أعد المحاولة أو تواصل عبر واتساب.',en:'Receipt not confirmed. Retry or contact us via WhatsApp.',de:'Eingang unbestätigt. Bitte erneut versuchen oder per WhatsApp melden.'}[lang];
-  }finally{direct.disabled=false}
+   if(pendingId!==requestId)return;
+   details.open=true;
+   status.textContent={ar:'تعذّر تأكيد الاستلام. أعد المحاولة أو ',en:'Receipt not confirmed. Retry or ',de:'Eingang unbestätigt. Bitte erneut versuchen oder ' }[lang];
+   const fallback=document.createElement('a');
+   fallback.href='https://wa.me/963936898717?text='+encodeURIComponent(body);
+   fallback.target='_blank';fallback.rel='noopener noreferrer';
+   fallback.textContent={ar:'افتح مسودة واتساب',en:'open a WhatsApp draft',de:'WhatsApp-Entwurf öffnen'}[lang];
+   status.append(fallback);
+  }finally{clearTimeout(slow);direct.disabled=false}
   return
  }
  if(mode==='preview'){details.open=true;status.textContent=form.dataset.ready;return}

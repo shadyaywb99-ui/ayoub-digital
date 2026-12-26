@@ -2,7 +2,9 @@
 
 ## Current scope
 
-The public site is a static, multilingual frontend on GitHub Pages. Customer requests open a draft in the selected contact application. Product demonstrations are not production POS, clinic or restaurant systems.
+The multilingual frontend runs on GitHub Pages. Direct submission requires consent and contact details and posts to the company API. Confirm receipt only when the API returns a lead ID. Email and WhatsApp open drafts for the visitor to send. Product demonstrations use sample data.
+
+Use [the Instagram campaign link](https://shadyaywb99-ui.github.io/ayoub-digital/?src=instagram#campaign) for profile traffic. For a controlled acceptance test, check that the receipt ID matches one entry in the company dashboard with source `instagram`. Retry unchanged after an interrupted response and check that the same ID returns. Verify the private project link separately from the Supabase sign-in page.
 
 ## Development
 
