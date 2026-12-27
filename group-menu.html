@@ -12,7 +12,10 @@
 <label><span id="meal"></span><select id="plan"><option value="450"></option><option value="650"></option><option value="900"></option></select></label>
 <label><span id="extra"></span><input id="sweets" type="number" min="0" value="4" required></label>
 <label><span id="day"></span><input id="date" type="date"></label>
+<details id="setup"><summary style="cursor:pointer" id="edit"></summary>
+<div id="rates"></div></details>
 </article><aside><span id="total"></span><output id="price" aria-live="polite"></output><pre id="details"></pre>
+<button id="share"></button><input id="link" readonly hidden aria-label="URL" style="color:#123d32">
 <button id="copy"></button><a id="contact"></a><small id="status" role="status"></small></aside></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -25,10 +28,40 @@ de:'Was kostet das Gruppenessen?|Restaurantdemo mit Beispielpreisen in türkisch
 const picker=$('lang'),plan=$('plan'),btn=$('copy');
 const q=new URLSearchParams(location.search).get('lang');
 picker.value=Object.hasOwn(words,q)?q:'ar';
+const labels={
+ar:['عدّل الأسعار بالليرة التركية','حصة حلوى','نسخ رابط التقدير','تقدير قابل للتعديل بأسعار مُدخلة، لا يؤكد حجزاً أو سعراً.','راجع الأسعار، الحد الأقصى 100000 ليرة لكل بند.'],
+en:['Edit prices in TRY','One dessert','Copy estimate link','Editable estimate with user-entered prices. No booking or price is confirmed.','Check prices, up to 100000 TRY per item.'],
+tr:['Fiyatları düzenle (₺)','Bir tatlı','Tahmin bağlantısını kopyala','Girilen fiyatlarla düzenlenebilir tahmin. Fiyat veya rezervasyon onayı değildir.','Fiyatları kontrol edin. Her kalem en fazla 100000 ₺.'],
+de:['Preise in TRY ändern','Ein Dessert','Link zur Schätzung kopieren','Änderbare Schätzung mit eingegebenen Preisen. Keine Preis- oder Buchungsbestätigung.','Preise prüfen. Maximal 100000 TRY pro Position.']};
+const defaults=[450,650,900,90],fields=['a','b','c','dessert','guests','sweets','date'];
+const rates=defaults.map((price,i)=>{
+ const label=document.createElement('label'),input=document.createElement('input');
+ input.type='number';input.min=i===3?0:1;input.max=100000;input.value=price;input.id=fields[i];
+ label.append(document.createElement('span'),input);$('rates').append(label);return input;
+});
+function restore(){
+ const params=new URLSearchParams(location.hash.slice(1));
+ fields.forEach((id,i)=>{$(id).value=params.get(id)??[...defaults,12,4,''][i]});
+ plan.selectedIndex=/^[012]$/.test(params.get('menu'))?Number(params.get('menu')):0;
+}
+restore();
+function shareURL(){
+ const url=new URL(location.href);url.search='?lang='+picker.value;
+ const params=new URLSearchParams({menu:plan.selectedIndex});
+ fields.forEach(id=>params.set(id,$(id).value));url.hash=params.toString();return url.href;
+}
 let t;
 function render(){
 const l=picker.value;
 t=words[l].split('|');
+const strings=labels[l],unit=$('dessert').valueAsNumber;
+$('edit').textContent=strings[0];$('share').textContent=strings[2];$('link').hidden=true;
+rates.forEach((r,i)=>{
+ r.previousElementSibling.textContent=(i===3?strings[1]:t[i+9])+' (₺)';
+ if(i<3)plan.options[i].value=r.value;
+});
+if(rates.some((r,i)=>r.valueAsNumber!==defaults[i]))t[1]=strings[3];
+t[4]=t[4].replace('90',$('dessert').value||'—');
 document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
 ['title','note','party','meal','extra','day','total','copy','contact'].forEach((id,i)=>$(id).textContent=t[i]);
 Array.from(plan.options).forEach((o,i)=>o.textContent=t[i+9]+' · '+o.value+' ₺');
@@ -37,10 +70,19 @@ const n=$('guests').valueAsNumber,d=$('sweets').valueAsNumber,p=Number(plan.valu
 $('sweets').max=String(Number.isFinite(n)?n:0);
 const now=new Date();now.setMinutes(now.getMinutes()-now.getTimezoneOffset());$('date').min=now.toISOString().slice(0,10);
 btn.disabled=!Array.from(document.querySelectorAll('input')).every(x=>x.validity.valid);
-$('status').textContent=btn.disabled?t[12]:'';
-$('price').textContent=btn.disabled?'—':new Intl.NumberFormat(l,{style:'currency',currency:'TRY',maximumFractionDigits:0}).format(n*p+d*90);
-$('details').textContent=btn.disabled?'':[t[9+plan.selectedIndex],n+' × '+p+' ₺ = '+n*p+' ₺',t[4],d+' × 90 ₺ = '+d*90+' ₺',$('date').value].filter(Boolean).join('\n');
+$('share').disabled=btn.disabled;
+const badRate=rates.some(r=>!r.value||!r.validity.valid);
+if(badRate){$('setup').open=true;btn.disabled=$('share').disabled=true}
+$('status').textContent=badRate?strings[4]:btn.disabled?t[12]:'';
+$('price').textContent=btn.disabled?'—':new Intl.NumberFormat(l,{style:'currency',currency:'TRY',maximumFractionDigits:0}).format(n*p+d*unit);
+$('details').textContent=btn.disabled?'':[t[9+plan.selectedIndex],n+' × '+p+' ₺ = '+n*p+' ₺',t[4],d+' × '+unit+' ₺ = '+d*unit+' ₺',$('date').value].filter(Boolean).join('\n');
 }
+window.addEventListener('hashchange',()=>{restore();render()});
+$('share').onclick=async()=>{
+ const url=shareURL();
+ try{await navigator.clipboard.writeText(url);$('status').textContent=t[13]}
+ catch{$('link').hidden=false;$('link').value=url;$('link').select();$('status').textContent=t[14]}
+};
 document.addEventListener('input',render);document.addEventListener('change',render);
 btn.onclick=async()=>{try{await navigator.clipboard.writeText([$('note').textContent,$('details').textContent,t[6]+' · '+$('price').textContent].join('\n'));$('status').textContent=t[13]}catch{$('status').textContent=t[14]}};
 render();
