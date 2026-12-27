@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>جرّب تصحيح خطأ JavaScript | NOVA ROW</title>
+<style>*{box-sizing:border-box}body{max-width:740px;margin:5vh auto;padding:18px;background:#eff5f5;color:#103446;font:18px/1.7 system-ui}main{background:white;border-radius:20px;padding:5%}b{color:#087564}h1{font-size:clamp(25px,5vw,36px)}pre{direction:ltr;background:#103446;color:#a6f5da;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px}input,button{font:inherit;padding:9px;border-radius:8px;border:1px solid #abc;width:100%;margin:5px 0}button{background:#103446;color:white;cursor:pointer}output{display:block;color:#9c321c;overflow-wrap:anywhere}small{color:#476171}</style>
+<b>NOVA ROW · شادي أيوب</b><h1>ليش ما ظهرت رسالة الترحيب؟</h1>
+<main>جرّب التسجيل بالاسم الوهمي، ثم قارن المعرّف في السطر الأول بالاسم الذي يبحث عنه JavaScript.
+<pre>&lt;input id="student"&gt;
+const field =
+  document.getElementById("<span id="key">students</span>");
+field.value.trim();</pre>
+<label>الاسم التجريبي<input id="student" value="نور"></label>
+<button id="run">تسجيل تجريبي</button><output id="result" aria-live="polite"></output>
+<label>عدّل المعرّف وجرّب التسجيل مجدداً<input id="edit" dir="ltr" value="students" maxlength="24" autocapitalize="off" spellcheck="false"></label>
+<details><summary>تلميح</summary>هل عدد الأحرف متطابق؟ عندما لا يجد المتصفح العنصر يعيد null.</details>
+<button onclick="location.reload()">إعادة التمرين</button></main>
+<small>معاينة من ورشة تصحيح أخطاء JavaScript للمبتدئين. لا تُرسل البيانات ولا تُحفظ.</small>
+<script>
+const get=id=>document.getElementById(id),edit=get('edit'),out=get('result');
+edit.oninput=()=>{get('key').textContent=edit.value;out.textContent=''};
+get('run').onclick=()=>{
+ const field=get(edit.value);
+ out.style.color='#9c321c';
+ if(!field){out.textContent='خطأ: أعاد البحث null، لذلك تعذّرت قراءة value.';return}
+ if(field!==get('student')){out.textContent='هذا ليس حقل الاسم. حاول مجدداً.';return}
+ const name=field.value.trim();
+ out.style.color='#087564';
+ out.textContent=name?'أهلاً '+name+'! أصلحت الخطأ. جرّب الآن مسافات فقط.':'أدخل اسماً. التحقق من الحقل الفارغ يعمل.';
+};
+</script></html>
