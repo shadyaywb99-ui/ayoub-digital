@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Freight enquiry · NOVA ROW</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:5vw;max-width:1180px;background:#eff3f5;color:#102c40;font:16px/1.5 system-ui}header{display:flex;justify-content:space-between;font-weight:800;letter-spacing:2px;font-size:13px}h1{font-size:clamp(32px,5vw,60px);letter-spacing:-.05em;margin:40px 0 0;line-height:1.1}p{margin:12px 0 28px}main{display:grid;grid-template-columns:1.1fr 1fr}form,section{padding:clamp(18px,3vw,40px);border-radius:18px;background:white;min-width:0}section{background:#102c40;color:white}label{display:block;font-size:14px;font-weight:600;margin-bottom:16px}input,select,button{padding:13px;border:1px solid #bacbd4;background:white;border-radius:8px;font:inherit;font-size:16px;width:100%;margin-top:5px;color:inherit}button{background:#7aefc5;border:none;font-weight:bold;color:#102c40;cursor:pointer}div{display:grid;grid-template-columns:1fr 1fr;gap:12px}input{min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.7 system-ui}h2{font-size:13px;color:#7aefc5;letter-spacing:2px}hr{border:0;border-top:1px solid #456274;margin:24px 0}@media(max-width:740px){main{display:block}div{display:block}}
+</style></head><body>
+<header>NOVA ROW <span>EUROPE / DEMO</span></header>
+<h1>Freight enquiry</h1><p>Change the sample shipment to preview your request in English and Turkish. Nothing is sent or saved.</p>
+<main><form id="shipment" onsubmit="return false">
+<label>Transport / Taşıma<select id="mode"><option>Road / Karayolu</option><option>Sea / Denizyolu</option><option>Air / Havayolu</option></select></label>
+<div><label>From / Çıkış<input id="originCity" required maxlength="70" value="İstanbul, TR"></label><label>To / Varış<input id="destination" required maxlength="70" value="Berlin, DE"></label></div>
+<label>Cargo / Yük<input required id="cargo" maxlength="90" value="Textiles / Tekstil"></label>
+<div><label>Gross kg / Brüt kg<input id="weight" type="number" min="0.01" step="0.01" required value="1200"></label><label><span id="unit"></span><input id="quantity" type="number" min="1" required></label></div>
+<label><span id="kind"></span><select id="detail"></select></label>
+<button type="reset" style="background:#edf3f6">Reset example / Sıfırla</button></form>
+<section aria-live="polite"><h2>01 &nbsp; ENGLISH</h2><pre id="english"></pre><hr><h2 lang="tr">02 &nbsp; TÜRKÇE</h2><pre id="turkish" lang="tr"></pre><button id="copy">Copy both / İkisini kopyala</button></section></main>
+<script>
+const el=id=>document.getElementById(id), val=id=>el(id).value.trim();
+const types=[
+['Pallets','Palet','Load','Yük tipi',4,'Partial / Parsiyel','Full truck / Komple araç'],
+['Containers','Konteyner','Container type','Konteyner tipi',1,'20 ft / 20 ft','40 ft / 40 ft','40 ft HC / 40 ft HC'],
+['Pieces','Parça','Service','Hizmet',12,'Standard / Standart','Express / Ekspres']];
+function show(){
+const t=types[el('mode').selectedIndex],ok=el('shipment').checkValidity()&&['originCity','destination','cargo'].every(id=>val(id));
+el('copy').disabled=!ok;el('copy').textContent='Copy both / İkisini kopyala';
+['english','turkish'].forEach((id,i)=>{
+const part=k=>val(k).split(' / ')[i];
+el(id).textContent=ok?[part('mode')+'  ·  '+val('originCity')+' → '+val('destination'),(i?'Yük: ':'Cargo: ')+val('cargo'),(i?'Brüt ağırlık: ':'Gross weight: ')+val('weight')+' kg',t[i]+': '+val('quantity'),t[i+2]+': '+part('detail')].join('\n'):(i?'Alanları kontrol edin.':'Check the required fields and quantities.');
+})}
+function configure(){
+const t=types[el('mode').selectedIndex];el('unit').textContent=t[0]+' / '+t[1];el('kind').textContent=t[2]+' / '+t[3];el('quantity').value=t[4];el('detail').replaceChildren(...t.slice(5).map(x=>new Option(x,x)));show()}
+el('shipment').oninput=e=>e.target===el('mode')?configure():show();
+el('shipment').onreset=()=>setTimeout(configure,0);
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('english').textContent+'\n\n'+el('turkish').textContent);el('copy').textContent='Copied / Kopyalandı'}catch{el('copy').textContent='Select text above to copy manually'}};
+configure();
+</script></body></html>
