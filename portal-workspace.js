@@ -59,6 +59,68 @@ window.createPortalWorkspace=function(ctx){
   if(!res.ok||token!==getSession()?.access_token)throw Error('File request failed');
   return res;
  };
+ const stages={todo:t('جديدة','To do','Offen'),active:t('قيد التنفيذ','In progress','In Arbeit'),review:t('للمراجعة','In review','Prüfung'),approved:t('معتمدة','Approved','Freigegeben')};
+ async function tasks(parent,id){
+  const uid=getSession().user.id;
+  const rows=await read('portal_tasks',{...(id?{request_id:'eq.'+id}:{assignee:'eq.'+uid}),order:'due.asc.nullslast,created_at.desc'});
+  if(!parent.isConnected||getSession()?.user.id!==uid)return;
+  parent.replaceChildren();
+  if(!rows.length)node('p',parent,t('لا توجد مهام','No tasks','Keine Aufgaben'));
+  for(const row of rows){
+   const box=panel(parent,row.title);
+   node('p',box,[row.request_id.slice(0,8),stages[row.state],row.due,id?row.assignee:''].filter(Boolean).join(' · '));
+   if(row.note)node('p',box,row.note);
+   if(row.state==='approved'&&!isStaff())continue;
+   const update=form(box,t('تحديث المهمة','Update task','Aufgabe ändern'),async v=>{
+    const changed=await api(query('portal_tasks',{id:'eq.'+row.id,state:'eq.'+row.state,select:'id'}),{method:'PATCH',body:{state:v.state,note:v.note.trim()},prefer:'return=representation'});
+    if(!changed?.length)throw Error('Refresh tasks');
+    await tasks(parent,id);
+   });
+   const {approved,...open}=stages;
+   field(update,'state',t('الحالة','Status','Status'),'select',isStaff()?stages:open).value=row.state;
+   field(update,'note',t('آخر تحديث للفريق','Latest team note','Letzte Teamnotiz'),'textarea',1500,false).value=row.note;
+   submit(update);
+  }
+ }
+ function projectTools(id){
+  if(isStaff()){
+   const area=panel(extra,t('التنفيذ وضبط الجودة','Tasks and quality review','Aufgaben und Prüfung'));
+   const list=node('div',area);
+   const create=form(area,t('إسناد مهمة داخلية','Assign internal task','Aufgabe zuweisen'),async v=>{
+    if(!window.confirm(t('تأكد من معرّف المبرمج قبل مشاركة المهمة','Verify the developer ID before sharing','Entwickler-ID vor Freigabe prüfen')+' '+v.assignee))return;
+    await insert('portal_tasks',{request_id:id,assignee:v.assignee.trim(),title:v.title.trim(),due:v.due||null});
+    create.reset();await tasks(list,id);
+   });
+   field(create,'assignee',t('معرّف حساب المبرمج','Developer account ID','Entwickler-ID'),'text',36).pattern='[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}';
+   field(create,'title',t('المطلوب ومعيار القبول','Task and acceptance criteria','Aufgabe und Abnahmekriterien'),'textarea',500);
+   field(create,'due',t('الموعد','Due date','Termin'),'date',10,false);
+   submit(create);submit(form(area,'',()=>tasks(list,id)),t('عرض المهام','Show tasks','Aufgaben anzeigen'));
+  }
+  const area=panel(extra,t('ملفات المتطلبات','Requirement files','Projektanforderungen'));
+  const list=node('div',area);
+  const refresh=async()=>{
+   const r=await storage('list/nova-briefs','POST',JSON.stringify({prefix:id+'/',limit:100,sortBy:{column:'name',order:'desc'}}));
+   const entries=await r.json();list.replaceChildren();
+   if(!entries.length)node('p',list,t('لا توجد ملفات','No files','Keine Dateien'));
+   for(const entry of entries){
+    if(!/^\d{13}\.(pdf|jpg|png)$/.test(entry.name))continue;
+    button(list,new Date(Number(entry.name.split('.')[0])).toLocaleString(lang)+' · '+entry.name.split('.')[1],async()=>{
+     const blob=await (await storage('authenticated/nova-briefs/'+id+'/'+entry.name)).blob();
+     const a=document.createElement('a');a.download=entry.name;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    });
+   }
+  };
+  if(!isStaff()){
+   const upload=form(area,'PDF / PNG / JPG · 5 MB',async({briefFile})=>{
+    const ext={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'}[briefFile.type];
+    if(!ext||!briefFile.size||briefFile.size>5242880)throw Error('Invalid file');
+    await storage('nova-briefs/'+id+'/'+Date.now()+'.'+ext,'POST',briefFile);upload.reset();await refresh();
+   });
+   field(upload,'briefFile',t('ملف المتطلبات','Requirements','Anforderungen'),'file').accept='application/pdf,image/jpeg,image/png';
+   submit(upload,t('رفع الملف','Upload','Hochladen'));
+  }
+  submit(form(area,'',refresh),t('عرض الملفات','List files','Dateien anzeigen'));
+ }
  function account(){
   profile.hidden=false;
   profile.replaceChildren();
@@ -74,6 +136,12 @@ window.createPortalWorkspace=function(ctx){
   name.value=user.user_metadata?.display_name||'';
   if(!get('new-request').elements.customer_name.value)get('new-request').elements.customer_name.value=name.value;
   submit(edit);
+  if(user.id){
+   const mine=panel(profile,t('مهامي كمبرمج','Developer tasks','Entwickleraufgaben'));
+   node('p',mine,t('معرّف حسابي','My account ID','Meine Konto-ID')+' · '+user.id);
+   const list=node('div',mine);
+   submit(form(mine,'',()=>tasks(list)),t('عرض مهامي','My tasks','Meine Aufgaben'));
+  }
  }
  function documents(parent,rows,choices){
   const area=panel(parent,t('المستندات','Documents','Dokumente'));
@@ -208,6 +276,7 @@ window.createPortalWorkspace=function(ctx){
     operations(extra,jobs,events,drafts);
    }catch{node('p',extra,t('تعذر تحميل حالة التشغيل.','Operations unavailable.','Betriebsstatus nicht verfügbar.'))}
   }
+  projectTools(id);
   if(!isStaff()&&!confirmed)return;
   try{await files(extra,id)}catch{node('p',extra,t('تعذر تحميل الملفات.','Files unavailable.','Dateien nicht verfügbar.'))}
  }
