@@ -2,8 +2,13 @@ const q=s=>document.querySelector(s),params=new URLSearchParams(location.search)
 const lang=document.documentElement.lang;
 const companyApi='https://ayoub-digital-private.onrender.com/api/public/leads';
 const page=location.pathname.split('/').pop()||'index.html';
-const src=['whatsapp','github','agency','qr','dar','facebook','instagram','de','eu','uk','referral'].includes(params.get('src'))?params.get('src'):'web';
+const src=['whatsapp','github','agency','qr','dar','facebook','instagram','de','eu','uk','referral','desk','linkedin','email','partner'].includes(params.get('src'))?params.get('src'):'web';
 const file=(code,name)=>code==='ar'?name:code+'-'+name;
+for(const a of document.querySelectorAll('[data-desk]')){
+ const u=new URL(a.href);
+ if(src!=='web')u.searchParams.set('src',src);
+ a.href=u.href;
+}
 if(['de','en','ar'].includes(params.get('lang'))&&params.get('lang')!==lang){
  const to=file(params.get('lang'),page.replace(/^(de|en)-/,''));
  params.delete('lang');location.replace(to+'?'+params+location.hash)
@@ -147,6 +152,13 @@ if(form){
  const copy=({ar:['أرغب في','النشاط','اللغات المطلوبة','الموعد المفضّل'],en:['Interested in','Business','Languages','Target date'],de:['Interesse an','Branche','Sprachen','Wunschtermin']})[lang];
  const field=q('textarea');
  let generated='';
+ const product=params.get('product');
+ if((product==='desk'||product==='intent')&&!field.value.trim()){
+  select.selectedIndex=product==='desk'?2:6;
+  const plan=product==='desk'?'NOVA Desk':'NOVA Intent';
+  generated=plan+' — '+{ar:'أرغب بعرض اشتراك شهري. حجم الفريق … عدد الطلبات شهرياً … البلد …',en:'Please quote a monthly plan. Team size … Enquiries per month … Country …',de:'Bitte um ein monatliches Angebot. Teamgröße … Anfragen pro Monat … Land …'}[lang];
+  field.value=generated;
+ }
  function suggest(name){
  if(!field.value.trim()||field.value===generated){
  generated=copy[0]+' '+name+'\n'+copy.slice(1).map(s=>s+' …').join('\n');

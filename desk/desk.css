@@ -1,0 +1,29 @@
+*{box-sizing:border-box}
+body{background:#f4f5ee;color:#113e35;font:16px/1.65 system-ui,Arial,sans-serif;margin:0}
+header,main{width:min(1080px,93%);margin:auto}
+header,header a,.filters,.stats{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:18px 0}header a{color:inherit;font-weight:850;letter-spacing:1px;text-decoration:none}
+section,main form#lead{border:1px solid #d5e0d9;background:white;border-radius:22px;padding:clamp(16px,3vw,32px);min-width:0}
+.banner{background:radial-gradient(circle at 85% -25%,#3b7262,transparent 58%),#103d34;color:white}
+small{font-weight:750;letter-spacing:2px;display:inline-block}
+.banner small,strong{color:#d7fb81}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(27px,4vw,48px);line-height:1.35}
+.stats{border-top:1px solid #ffffff44;padding-top:12px;align-items:start}
+.stats div{flex:1;font-size:14px;overflow-wrap:anywhere}
+strong{display:block;font:700 34px/1.25 system-ui}
+.grid{display:grid;grid-template-columns:2fr 3fr;gap:16px;align-items:start}
+input,textarea,select,button,.button{font:inherit;border:1px solid #a6bcb5;background:#fff;color:inherit;padding:10px 12px;border-radius:10px;max-width:100%;min-height:45px}
+label,output{display:block;margin:12px 0}label span{font-weight:600}
+label :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;margin-top:5px}
+input[type=checkbox]{width:21px;height:21px;min-height:0;vertical-align:middle}
+button,.button{display:inline-block;font-weight:650;cursor:pointer;background:#103d34;color:white;text-decoration:none;border:0;margin:3px 0}
+.light{background:#ecf5dd;color:#103d34}
+button:hover,.button:hover{box-shadow:0 0 0 2px #609675}
+:focus-visible{outline:3px solid #3375da;outline-offset:3px}
+.filters{flex-wrap:wrap}
+article{border-top:1px solid #c9d6d0;padding:18px 0;margin-top:12px}
+article,output{overflow-wrap:anywhere;white-space:pre-wrap}
+article button{margin-inline-end:6px}article .late{color:#963709;font-weight:bold}
+#offer,#review{margin:18px 0}#offer{background:#dbfa93}
+#notice:not(:empty){padding:12px;background:#ffe4ba;color:#522600}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.stats{gap:7px}.stats div{font-size:13px}header a{font-size:14px}}
