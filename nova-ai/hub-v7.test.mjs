@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {clampDock,floatLabels} from './hub-float-v7.mjs';
+assert.deepEqual(clampDock(-50,999,180,200,800,600),{x:8,y:392});
+assert.deepEqual(clampDock(100,120,180,200,800,600),{x:100,y:120});
+assert.deepEqual(clampDock(100,120,180,200,120,160),{x:8,y:8});
+for(const lang of ['en','ar','fr','de','es','tr','pt','ru','zh','ja','hi','id']) for(const value of Object.values(floatLabels(lang))) assert.ok(value);
+assert.equal(floatLabels('ar').desktop,'سطح المكتب');
+assert.equal(floatLabels('xx').desktop,'Desktop');
+const html=readFileSync(new URL('./hub-v5.html',import.meta.url),'utf8');
+for(const id of ['companionHome','companionShell','catMove','catDesktop','catReset','floatNotice']) assert.ok(html.includes('id="'+id+'"'));
+assert.ok(html.includes('hub-v5.mjs?v=7'));
+console.log('PASS V7 viewport bounds, locale labels and controls');
