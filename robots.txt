@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shadyaywb99-ui.github.io/ayoub-digital/sitemap.xml
