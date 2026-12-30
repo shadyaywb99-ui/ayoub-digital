@@ -11,3 +11,7 @@ For a written quote, email shadyaywb99@gmail.com with the property type, availab
 ## Development and launch
 
 See [the delivery and launch checklist](docs/launch-checklist.md) for development workflow, validation and production readiness. Run `node scripts/check-site.mjs` to check static references.
+
+## NOVA ROW AI Studio
+
+[Open the global Studio](https://shadyaywb99-ui.github.io/ayoub-digital/nova-ai/index.html?lang=en) · [العربية](https://shadyaywb99-ui.github.io/ayoub-digital/nova-ai/index.html?lang=ar). Six interface/report languages (AR, EN, DE, FR, ES, TR), four workflow modules, rule-based extraction, local records, JSON import/export, and opt-in outbound web/map research. Original supplied field values are preserved rather than translated. The public website runs without a paid LLM or server database. Do not enter sensitive personal data. A shareable link does not include record contents. Run `node nova-ai/engine.test.mjs` for extraction, locale and backup assertions. The service worker provides an optional offline application shell after a successful online visit.
