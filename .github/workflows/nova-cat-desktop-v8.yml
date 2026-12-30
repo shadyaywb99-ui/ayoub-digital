@@ -17,7 +17,8 @@ jobs:
         shell: powershell
         run: |
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $csc /nologo /target:winexe /optimize+ /out:NOVA-Cat.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll nova-ai/desktop-v8/NovaCat.cs
+          Set-Location nova-ai/desktop-v8
+          & $csc /nologo /target:winexe /optimize+ /out:NOVA-Cat.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll NovaCat.cs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path NOVA-Cat.exe)) { exit 1 }
           Get-Item NOVA-Cat.exe
@@ -25,6 +26,6 @@ jobs:
         with:
           name: NOVA-Cat-Windows
           path: |
-            NOVA-Cat.exe
+            nova-ai/desktop-v8/NOVA-Cat.exe
             nova-ai/desktop-v8/README.txt
           retention-days: 7
