@@ -5,14 +5,15 @@ import {cloudStatus,signIn,signUp,signOut,cloudGenerate} from './hub-cloud-v5.mj
 import {isQwenReady,qwenGenerate,stopQwen,qwenPrompt,translationLooksLikeTarget} from './hub-qwen-v5.mjs?v=6';
 import {m2mReady,translateM2M,stopM2M,supportsM2M} from './hub-m2m-v5.mjs';
 import {companion,routeEngine,needsModelDownload,localVoice,chatExport,readTextFile} from './hub-companion-v6.mjs';
+import {setupFloatingCompanion} from './hub-float-v7.mjs';
 const $=id=>document.getElementById(id);
 const icon={chat:'✦',translate:'文',write:'✎',email:'✉',summary:'≡',study:'◇',plan:'▤',ideas:'✧',text:'Aa',json:'{ }',research:'⌕'};
 let lang=uiLang(new URL(location.href).searchParams.get('lang')||navigator.language),tool='chat',status='unavailable',running=false,controller=null,checkID=0,history=[],mode='auto',cloud={configured:false,reachable:false},session=null,authBusy=false;
-let T={...translations[lang],...extra[lang],...companion[lang]},lastKind='',lastLang='',pendingTurn='',catState='idle',speaking=false;
+let T={...translations[lang],...extra[lang],...companion[lang]},lastKind='',lastLang='',pendingTurn='',catState='idle',speaking=false,floating=null;
 const languageName=(code,locale)=>{try{return new Intl.DisplayNames([locale],{type:'language',fallback:'code'}).of(code)||code}catch{return code}};
 function fill(select,codes,locale,value,native=false){select.replaceChildren();const entries=codes.map(c=>[c,native?languageName(c,c):languageName(c,locale)]);if(!native)entries.sort((a,b)=>a[1].localeCompare(b[1],locale));for(const [code,name] of entries){const opt=document.createElement('option');opt.value=code;opt.textContent=native?name:name+' ('+code+')';select.append(opt)}select.value=codes.includes(value)?value:'en'}
-function message(key){$('message').textContent=key?T[key]||key:''}
-function setCat(state){catState=state;$('companion').dataset.state=state;$('catState').textContent=T[state==='thinking'?'thinking':state==='download'?'downloading':state==='done'?'fulfilled':'idle']}
+function message(key){$('message').textContent=key?T[key]||key:'';floating?.sync()}
+function setCat(state){catState=state;$('companion').dataset.state=state;$('catState').textContent=T[state==='thinking'?'thinking':state==='download'?'downloading':state==='done'?'fulfilled':'idle'];floating?.sync()}
 function voiceUI(){ $('speak').disabled=!$('output').value||!globalThis.speechSynthesis||typeof globalThis.SpeechSynthesisUtterance!=='function';$('speak').textContent=T[speaking?'stopVoice':'listen'];}
 function stopSpeech(){if(globalThis.speechSynthesis)globalThis.speechSynthesis.cancel();speaking=false;voiceUI()}
 function readAloud(value,locale){if(speaking){stopSpeech();return}if(!value||!globalThis.speechSynthesis||typeof globalThis.SpeechSynthesisUtterance!=='function'){message('noVoice');return}
@@ -65,10 +66,10 @@ function updateControls(){
  $('local').disabled=running;$('cancel').hidden=!running;
  $('engineHint').textContent=engine==='qwen'?T.modelWarn:engine==='m2m'?(unsupportedPair?T.noPair:T.m2mNotice):engine==='cloud'?(cloud.configured?T.cloudNotice:T.cloudUnavailable):engine==='local'?(tool==='translate'?T.phraseOnly:tool==='chat'?T.localChat:T.localGuide):unavailableBrowser?T.unavailable:'';
  document.querySelector('.privacy p').textContent=engine==='cloud'&&cloud.configured?T.cloudNotice:T.modelPrivacy;
- $('input').disabled=running;$('attach').disabled=running;$('example').disabled=running;$('clear').disabled=running;$('prompt').disabled=running;$('ui').disabled=running;$('source').disabled=running;$('target').disabled=running;$('consent').disabled=running;$('companion').disabled=running;
+ $('input').disabled=running;$('attach').disabled=running;$('example').disabled=running;$('clear').disabled=running;$('prompt').disabled=running;$('ui').disabled=running;$('source').disabled=running;$('target').disabled=running;$('consent').disabled=running;$('companion').disabled=false;
  for(const b of $('nav').querySelectorAll('button'))b.disabled=running;
  for(const b of $('quick').querySelectorAll('button'))b.disabled=running;
- $('historySection').hidden=tool!=='chat';$('clearHistory').disabled=running||!history.length;$('exportChat').disabled=running||!history.length;$('keyboard').hidden=tool!=='chat';accountUI();voiceUI();updateCounter();showStatus()
+ $('historySection').hidden=tool!=='chat';$('clearHistory').disabled=running||!history.length;$('exportChat').disabled=running||!history.length;$('keyboard').hidden=tool!=='chat';accountUI();voiceUI();updateCounter();showStatus();floating?.sync()
 }
 async function refresh(){const id=++checkID;status='checking';updateControls();if(!Object.hasOwn(AI_TOOLS,tool)){status='local';updateControls();return}
  const isTranslation=tool==='translate';const result=await modelStatus(isTranslation?globalThis.Translator:globalThis.LanguageModel,$('source').value,$('target').value,isTranslation);
@@ -79,7 +80,7 @@ function renderHistory(){const el=$('history');el.replaceChildren();$('welcome')
  const bubble=(role,text,kind='',locale='')=>{const b=document.createElement('div');b.className='chat-bubble '+role;const label=document.createElement('strong');label.textContent=role==='user'?T.input:'NOVA · '+(kind?T[kind]||kind:T.thinking);const p=document.createElement('p');p.dir='auto';p.textContent=text;b.append(label,p);if(role==='assistant'&&kind){const tools=document.createElement('div');tools.className='bubble-tools';const copyBtn=document.createElement('button');copyBtn.type='button';copyBtn.className='link-button';copyBtn.textContent=T.copy;copyBtn.addEventListener('click',()=>copy(text,kind,locale));tools.append(copyBtn);b.append(tools)}return b};
  for(const turn of history.slice(-12)){const item=document.createElement('div');item.className='turn';item.append(bubble('user',turn.user),bubble('assistant',turn.answer,turn.kind||'aiResult',turn.locale));el.append(item)}
  if(pendingTurn){const item=document.createElement('div');item.className='turn';item.append(bubble('user',pendingTurn),bubble('assistant pending',T[catState==='download'?'downloading':'thinking']));el.append(item)}
- $('clearHistory').disabled=running||!history.length;$('exportChat').disabled=running||!history.length;if(el.scrollHeight)el.scrollTop=el.scrollHeight
+ $('clearHistory').disabled=running||!history.length;$('exportChat').disabled=running||!history.length;if(el.scrollHeight)el.scrollTop=el.scrollHeight;floating?.sync()
 }
 async function copy(value,kind=lastKind,source=lastLang){try{await navigator.clipboard.writeText(value);message('copied')}catch{message('copyFail');setOutput(value,kind,source);if(tool!=='chat')$('output').select()}}
 function inputValue(){const value=$('input').value;if(!value.trim()){message('noInput');$('input').focus();return ''}return value}
@@ -141,3 +142,9 @@ $('logout').addEventListener('click',async()=>{if(!session||authBusy)return;cons
 // Never retain auth credentials in browser storage or URL fragments.
 if(location.hash.includes('access_token=')||location.hash.includes('refresh_token=')){const url=new URL(location.href);url.hash='';try{window.history.replaceState(null,'',url)}catch{}}
 ui();updateCounter();refresh();refreshCloud();
+
+floating=setupFloatingCompanion({
+ getState:()=>({lang,T,running,catState,catText:$('catState').textContent,qwenReady:isQwenReady(),lastAnswer:history.at(-1)?.answer||'',message:$('message').textContent}),
+ send:async(value,local)=>{if(running)return false;selectTool('chat');changeEngine(local?'local':'qwen');$('source').value=lang;$('target').value=lang;$('input').value=value;updateControls();if(local)runLocal();else await run();return history.at(-1)?.user===value&&!!history.at(-1)?.answer},
+ cancel:()=>controller?.abort()
+});
