@@ -6,7 +6,7 @@ import {isQwenReady,qwenGenerate,stopQwen,qwenPrompt,translationLooksLikeTarget}
 import {m2mReady,translateM2M,stopM2M,supportsM2M,M2M_LANGS} from './hub-m2m-v5.mjs';
 import {companion,routeEngine,needsModelDownload,localVoice,chatExport,readTextFile} from './hub-companion-v6.mjs';
 import {setupFloatingCompanion} from './hub-float-v7.mjs?v=9';
-import {setupStudio,studioLabels} from './hub-studio-v9.mjs';
+import {setupStudio,studioLabels} from './hub-studio-v9.mjs?v=9.1';
 const $=id=>document.getElementById(id);
 const icon={chat:'✦',translate:'文',write:'✎',email:'✉',summary:'≡',study:'◇',plan:'▤',ideas:'✧',text:'Aa',json:'{ }',research:'⌕'};
 let lang=uiLang(new URL(location.href).searchParams.get('lang')||navigator.language),tool='chat',status='unavailable',running=false,controller=null,checkID=0,history=[],mode='auto',cloud={configured:false,reachable:false},session=null,authBusy=false;
