@@ -1,0 +1,30 @@
+name: Build NOVA Cat for Windows
+on:
+  push:
+    branches: [nova-cat-desktop-v8]
+    paths:
+      - 'nova-ai/desktop-v8/**'
+      - '.github/workflows/nova-cat-desktop-v8.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile desktop mascot
+        shell: powershell
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /optimize+ /out:NOVA-Cat.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll nova-ai/desktop-v8/NovaCat.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path NOVA-Cat.exe)) { exit 1 }
+          Get-Item NOVA-Cat.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-Cat-Windows
+          path: |
+            NOVA-Cat.exe
+            nova-ai/desktop-v8/README.txt
+          retention-days: 7
