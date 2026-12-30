@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/</loc><xhtml:link rel="alternate" hreflang="ar" href="https://shadyaywb99-ui.github.io/ayoub-digital/"/><xhtml:link rel="alternate" hreflang="en" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html"/><xhtml:link rel="alternate" hreflang="de" href="https://shadyaywb99-ui.github.io/ayoub-digital/de-index.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html"/></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/services.html</loc></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/work.html</loc></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/demo.html</loc></url>
-<url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html</loc></url>
+<url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html</loc><xhtml:link rel="alternate" hreflang="ar" href="https://shadyaywb99-ui.github.io/ayoub-digital/"/><xhtml:link rel="alternate" hreflang="en" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html"/><xhtml:link rel="alternate" hreflang="de" href="https://shadyaywb99-ui.github.io/ayoub-digital/de-index.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html"/></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/en-services.html</loc></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/en-work.html</loc></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/en-demo.html</loc></url>
-<url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/de-index.html</loc></url>
+<url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/de-index.html</loc><xhtml:link rel="alternate" hreflang="ar" href="https://shadyaywb99-ui.github.io/ayoub-digital/"/><xhtml:link rel="alternate" hreflang="en" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html"/><xhtml:link rel="alternate" hreflang="de" href="https://shadyaywb99-ui.github.io/ayoub-digital/de-index.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-index.html"/></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/de-services.html</loc></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/de-work.html</loc></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/de-demo.html</loc></url>
@@ -21,4 +21,7 @@
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/tools.html</loc></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/quick-projects.html</loc></url>
 <url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/en-quick-projects.html</loc></url>
+<url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/partners.html</loc><xhtml:link rel="alternate" hreflang="ar" href="https://shadyaywb99-ui.github.io/ayoub-digital/partners.html"/><xhtml:link rel="alternate" hreflang="en" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-partners.html"/><xhtml:link rel="alternate" hreflang="de" href="https://shadyaywb99-ui.github.io/ayoub-digital/de-partners.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-partners.html"/></url>
+<url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/en-partners.html</loc><xhtml:link rel="alternate" hreflang="ar" href="https://shadyaywb99-ui.github.io/ayoub-digital/partners.html"/><xhtml:link rel="alternate" hreflang="en" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-partners.html"/><xhtml:link rel="alternate" hreflang="de" href="https://shadyaywb99-ui.github.io/ayoub-digital/de-partners.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-partners.html"/></url>
+<url><loc>https://shadyaywb99-ui.github.io/ayoub-digital/de-partners.html</loc><xhtml:link rel="alternate" hreflang="ar" href="https://shadyaywb99-ui.github.io/ayoub-digital/partners.html"/><xhtml:link rel="alternate" hreflang="en" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-partners.html"/><xhtml:link rel="alternate" hreflang="de" href="https://shadyaywb99-ui.github.io/ayoub-digital/de-partners.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://shadyaywb99-ui.github.io/ayoub-digital/en-partners.html"/></url>
 </urlset>
