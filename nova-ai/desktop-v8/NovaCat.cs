@@ -10,7 +10,7 @@ namespace NovaRow {
     // No tray, startup registration, keyboard hooks, network requests or visible container.
     sealed class NovaCat : Form {
         const int W=176,H=138, ULW_ALPHA=2, WS_EX_LAYERED=0x80000, WS_EX_TOOLWINDOW=0x80;
-        const string Site="https://nova-row-ai-companion.activeanchor66.chatgpt.site/?lang=ar";
+        const string ChatUrl="https://nova-row-ai-companion.activeanchor66.chatgpt.site/?lang=ar";
         readonly Timer timer=new Timer();
         readonly Random random=new Random();
         readonly Stopwatch clock=Stopwatch.StartNew();
@@ -71,7 +71,7 @@ namespace NovaRow {
         }
         void OpenChat() {
             walking=false;holdUntil=clock.Elapsed.TotalSeconds+5;
-            try { Process.Start(new ProcessStartInfo(Site){UseShellExecute=true}); }
+            try { Process.Start(new ProcessStartInfo(ChatUrl){UseShellExecute=true}); }
             catch(Exception e) { MessageBox.Show("Could not open NOVA AI: "+e.Message); }
         }
         static double Clamp(double v,double lo,double hi){return Math.Max(lo,Math.Min(hi,v));}
@@ -140,7 +140,7 @@ namespace NovaRow {
                 // Tail with curved silhouette, colored tip, no separate surrounding graphics.
                 Stroke(g,dark,16,P(44,91),P(4,93),P(8,41+swing),P(29,40+swing));
                 Stroke(g,mid,10,P(44,90),P(7,91),P(12,43+swing),P(29,40+swing));
-                Stroke(g,silver,7,P(11,60+swing*.5),P(13,49+swing*.7),P(20,41+swing),P(29,40+swing));
+                Stroke(g,silver,7,P(11,60+swing*.5f),P(13,49+swing*.7f),P(20,41+swing),P(29,40+swing));
                 // Far paws, body and its chest, foreground paws with alternating stride.
                 Oval(g,mid,dark,45-stride,95,21,30); Oval(g,mid,dark,111+stride,95,20,30);
                 Oval(g,silver,mid,35,62,107,53);
