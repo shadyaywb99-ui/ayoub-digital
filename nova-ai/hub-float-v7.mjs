@@ -14,7 +14,7 @@ const rows={
 };
 export const floatLabels=locale=>{const [desktop,move,reset,unsupported,keepOpen,error,back]=rows[locale]||rows.en;return {desktop,move,reset,unsupported,keepOpen,error,back}};
 export function clampDock(x,y,w,h,vw,vh,p=8){return {x:Math.max(p,Math.min(x,Math.max(p,vw-w-p))),y:Math.max(p,Math.min(y,Math.max(p,vh-h-p)))}}
-export function setupFloatingCompanion({getState,send,cancel}){
+export function setupFloatingCompanion({getState,send,cancel,dictate,speak,openCloud}){
  const home=document.getElementById('companionHome'),shell=document.getElementById('companionShell'),card=document.getElementById('companion'),move=document.getElementById('catMove'),desktop=document.getElementById('catDesktop'),reset=document.getElementById('catReset'),notice=document.getElementById('floatNotice');
  if(!home||!shell||!card||!move||!desktop||!reset||!notice||typeof window.addEventListener!=='function'||!document.body)return {sync(){}};
  let docked=false,forced=false,visible=true,pos=null,drag=null,ignoreClick=false,pip=null,pipElements=null;
@@ -25,7 +25,7 @@ export function setupFloatingCompanion({getState,send,cancel}){
  function undock(){if(!docked)return;home.append(shell);shell.classList.remove('is-floating');shell.style.removeProperty('left');shell.style.removeProperty('top');docked=false;reset.hidden=true}
  function sync(){
   const s=getState(),l=label();desktop.textContent=l.desktop;desktop.setAttribute('aria-label',l.desktop);move.title=l.move;move.setAttribute('aria-label',l.move);reset.textContent=l.reset;
-  if(pip&&!pip.closed&&pipElements){const e=pipElements;e.win.document.documentElement.lang=s.lang;e.win.document.documentElement.dir=s.lang==='ar'?'rtl':'ltr';e.cat.dataset.state=s.catState;const stateText=e.cat.querySelector('#catState');if(stateText)stateText.textContent=s.catText;e.input.placeholder=s.T.ask;e.input.disabled=s.running;e.run.disabled=s.running;e.run.textContent=s.qwenReady?s.T.send:s.T.downloadSend+' · Qwen ~512 MB';e.instant.textContent=s.T.localMode;e.instant.disabled=s.running;e.cancel.textContent=s.T.cancel;e.cancel.hidden=!s.running;e.back.textContent=l.back;e.log.textContent=s.lastAnswer||s.T.welcome;e.msg.textContent=s.message||l.keepOpen}
+  if(pip&&!pip.closed&&pipElements){const e=pipElements;e.win.document.documentElement.lang=s.lang;e.win.document.documentElement.dir=s.lang==='ar'?'rtl':'ltr';e.cat.dataset.state=s.catState;const stateText=e.cat.querySelector('#catState');if(stateText)stateText.textContent=s.catText;e.input.placeholder=s.T.ask;e.input.disabled=s.running;e.run.disabled=s.running;e.run.textContent=s.qwenReady?s.T.send:s.T.downloadSend+' · Qwen ~512 MB';e.instant.textContent=s.T.localMode;e.instant.disabled=s.running;e.cancel.textContent=s.T.cancel;e.cancel.hidden=!s.running;e.back.textContent=l.back;e.mic.textContent=s.T[s.listening?'stopMic':'mic']||'Dictate';e.mic.disabled=!s.voiceSupported||s.running;e.speak.textContent=s.T.readAnswer||'Read reply';e.speak.disabled=!s.lastAnswer;e.cloud.textContent='Gemini';e.cloud.disabled=s.running;e.log.textContent=s.lastAnswer||s.T.welcome;e.msg.textContent=s.message||l.keepOpen}
  }
  function start(e){if(e.button!==0||drag)return;const r=shell.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}
  function moving(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<6)return;if(!drag.moved){drag.moved=true;forced=true;dock(drag.left,drag.top);shell.classList.add('is-dragging')}place(drag.left+dx,drag.top+dy);e.preventDefault()}
@@ -53,11 +53,11 @@ export function setupFloatingCompanion({getState,send,cancel}){
    const input=doc.createElement('textarea');input.className='pip-text';input.maxLength=3000;input.setAttribute('aria-label',getState().T.ask);
    const actions=doc.createElement('div');actions.className='pip-actions';
    const button=(alt=false)=>{const b=doc.createElement('button');b.type='button';if(alt)b.className='alt';return b};
-   const run=button(),instant=button(true),stop=button(true),back=button(true),msg=doc.createElement('p');msg.className='pip-msg';msg.setAttribute('role','status');
-   actions.append(run,instant,stop,back);doc.body.append(head,log,input,actions,msg);
-   pipElements={win,cat,log,input,run,instant,cancel:stop,back,msg};
+   const run=button(),instant=button(true),mic=button(true),speakBtn=button(true),cloud=button(true),stop=button(true),back=button(true),msg=doc.createElement('p');msg.className='pip-msg';msg.setAttribute('role','status');
+   actions.append(run,instant,mic,speakBtn,cloud,stop,back);doc.body.append(head,log,input,actions,msg);
+   pipElements={win,cat,log,input,run,instant,cancel:stop,back,mic,speak:speakBtn,cloud,msg};
    const submit=async local=>{const value=input.value.trim();if(!value||getState().running)return;const success=await send(value,local);if(success&&!win.closed)input.value='';sync()};
-   run.addEventListener('click',()=>submit(false));instant.addEventListener('click',()=>submit(true));stop.addEventListener('click',cancel);
+   run.addEventListener('click',()=>submit(false));instant.addEventListener('click',()=>submit(true));stop.addEventListener('click',cancel);mic.addEventListener('click',()=>dictate?.((text)=>{input.value=(input.value+' '+text).trim().slice(0,3000)}));speakBtn.addEventListener('click',()=>speak?.());cloud.addEventListener('click',()=>{win.close();window.focus();openCloud?.()});
    input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(getState().qwenReady)submit(false);else run.focus()}});
    back.addEventListener('click',()=>{win.close();window.focus();card.focus()});
    win.addEventListener('pagehide',()=>{pip=null;pipElements=null;showNotice('')},{once:true});showNotice('keepOpen');sync();input.focus();
