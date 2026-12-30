@@ -26,7 +26,7 @@ export function qwenPrompt({tool,source,target,input,history=[]}){
  return (goal||'Respond helpfully.')+' Answer in '+targetName+' ('+nativeTarget+'). Do not invent facts or make unsupported claims.\n'+(context?'Conversation:\n'+context+'\n':'')+'Request:\n'+input;
 }
 export function translationLooksLikeTarget(answer,target){
- const tests={ar:/\p{Script=Arabic}/u,fa:/\p{Script=Arabic}/u,ur:/\p{Script=Arabic}/u,he:/\p{Script=Hebrew}/u,zh:/\p{Script=Han}/u,'zh-Hans':/\p{Script=Han}/u,'zh-Hant':/\p{Script=Han}/u,ja:/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,ko:/\p{Script=Hangul}/u,ru:/\p{Script=Cyrillic}/u,uk:/\p{Script=Cyrillic}/u,bg:/\p{Script=Cyrillic}/u,el:/\p{Script=Greek}/u,hi:/\p{Script=Devanagari}/u,bn:/\p{Script=Bengali}/u,th:/\p{Script=Thai}/u};
+ const tests={en:/\p{Script=Latin}/u,fr:/\p{Script=Latin}/u,de:/\p{Script=Latin}/u,es:/\p{Script=Latin}/u,pt:/\p{Script=Latin}/u,tr:/\p{Script=Latin}/u,id:/\p{Script=Latin}/u,ar:/\p{Script=Arabic}/u,fa:/\p{Script=Arabic}/u,ur:/\p{Script=Arabic}/u,he:/\p{Script=Hebrew}/u,zh:/\p{Script=Han}/u,'zh-Hans':/\p{Script=Han}/u,'zh-Hant':/\p{Script=Han}/u,ja:/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,ko:/\p{Script=Hangul}/u,ru:/\p{Script=Cyrillic}/u,uk:/\p{Script=Cyrillic}/u,bg:/\p{Script=Cyrillic}/u,el:/\p{Script=Greek}/u,hi:/\p{Script=Devanagari}/u,bn:/\p{Script=Bengali}/u,th:/\p{Script=Thai}/u};
  // A script check is a minimum sanity check, not a proof of accurate translation.
- return !tests[target]||tests[target].test(answer);
+ if(!tests[target])return true;const letters=Array.from(answer.matchAll(/\p{Letter}/gu),m=>m[0]);if(!letters.length)return true;return letters.filter(c=>tests[target].test(c)).length/letters.length>=0.25;
 }

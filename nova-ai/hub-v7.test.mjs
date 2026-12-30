@@ -9,5 +9,5 @@ assert.equal(floatLabels('ar').desktop,'سطح المكتب');
 assert.equal(floatLabels('xx').desktop,'Desktop');
 const html=readFileSync(new URL('./hub-v5.html',import.meta.url),'utf8');
 for(const id of ['companionHome','companionShell','catMove','catDesktop','catReset','floatNotice']) assert.ok(html.includes('id="'+id+'"'));
-assert.ok(html.includes('hub-v5.mjs?v=7'));
+assert.ok(html.includes('hub-v5.mjs?v=9'));
 console.log('PASS V7 viewport bounds, locale labels and controls');
