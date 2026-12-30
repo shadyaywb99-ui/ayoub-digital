@@ -30,3 +30,11 @@ M2M100 is a dedicated local translation engine, supporting 96 of the listed lang
 ## Verify
 
 `node nova-ai/hub-v5.test.mjs` tests deterministic tools, translation phrasebook, simulated provider calls, worker protocols and language validation. Live Gemini generation needs an activated key and confirmed user. Qwen model inference needs the actual download and suitable hardware. Verify those separately before claiming they work end to end.
+
+## NOVA companion experience (6.0)
+
+The public Hub URL remains unchanged. The animated NOVA cat is an original CSS character with idle, download, thinking and completed states; reduced-motion preferences are respected. Chat has a conversation transcript, Enter-to-send (first model download requires the explicitly labeled button), Shift+Enter for line breaks, local UTF-8 text attachment with limits, result downloads, text conversation export and on-device speech where the OS/browser exposes a local voice. Conversations are kept in page memory only. Recent context may be sent to Gemini only after the user deliberately selects Cloud and consents.
+
+Automatic mode chooses instant phrase translation when supported, the browser translation model if already available, or dedicated M2M100 for supported language pairs. Chat chooses the available browser model or Qwen. Other tools can produce structured local drafts immediately, with on-device AI available separately. Downloads are explicitly labeled and never happen on page load. When Cloud is not configured, its action switches to automatic/local mode instead of disabling the send button. Cloud remains optional; the provider key, confirmation redirect configuration and verified paid checkout remain pending. Voice uses local voices only; no microphone or remote speech service is activated. Small-model output quality varies, especially across languages.
+
+Tests: `node nova-ai/hub-v6.test.mjs`, `node nova-ai/hub-v6-dom.test.mjs`, and `node nova-ai/hub-v5.test.mjs`. DOM integration tests use mock model workers and mock cloud responses; test the deployed page and actual model separately.

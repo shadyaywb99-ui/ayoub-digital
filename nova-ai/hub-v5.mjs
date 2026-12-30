@@ -1,20 +1,31 @@
 import {LANGS,TOOLS,AI_TOOLS,buildPrompt,localStats,extractSummary,formatJSON,cleanText,searchURL,modelStatus,invokeModel} from './hub-core-v4.mjs';
 import {UI_LANGS,translations,uiLang,examples} from './hub-i18n-v4.mjs';
-import {extra,localDraft,phraseExample} from './hub-local-v5.mjs?v=5.1';
+import {extra,localDraft,phraseExample,phraseTranslate} from './hub-local-v5.mjs?v=6';
 import {cloudStatus,signIn,signUp,signOut,cloudGenerate} from './hub-cloud-v5.mjs';
-import {isQwenReady,qwenGenerate,stopQwen,qwenPrompt,translationLooksLikeTarget} from './hub-qwen-v5.mjs?v=5.1';
+import {isQwenReady,qwenGenerate,stopQwen,qwenPrompt,translationLooksLikeTarget} from './hub-qwen-v5.mjs?v=6';
 import {m2mReady,translateM2M,stopM2M,supportsM2M} from './hub-m2m-v5.mjs';
+import {companion,routeEngine,needsModelDownload,localVoice,chatExport,readTextFile} from './hub-companion-v6.mjs';
 const $=id=>document.getElementById(id);
 const icon={chat:'✦',translate:'文',write:'✎',email:'✉',summary:'≡',study:'◇',plan:'▤',ideas:'✧',text:'Aa',json:'{ }',research:'⌕'};
 let lang=uiLang(new URL(location.href).searchParams.get('lang')||navigator.language),tool='chat',status='unavailable',running=false,controller=null,checkID=0,history=[],mode='auto',cloud={configured:false,reachable:false},session=null,authBusy=false;
-let T={...translations[lang],...extra[lang]},lastKind='',lastLang='';
+let T={...translations[lang],...extra[lang],...companion[lang]},lastKind='',lastLang='',pendingTurn='',catState='idle',speaking=false;
 const languageName=(code,locale)=>{try{return new Intl.DisplayNames([locale],{type:'language',fallback:'code'}).of(code)||code}catch{return code}};
 function fill(select,codes,locale,value,native=false){select.replaceChildren();const entries=codes.map(c=>[c,native?languageName(c,c):languageName(c,locale)]);if(!native)entries.sort((a,b)=>a[1].localeCompare(b[1],locale));for(const [code,name] of entries){const opt=document.createElement('option');opt.value=code;opt.textContent=native?name:name+' ('+code+')';select.append(opt)}select.value=codes.includes(value)?value:'en'}
 function message(key){$('message').textContent=key?T[key]||key:''}
-function setOutput(value,kind='',source=''){$('output').value=value;lastKind=kind;lastLang=source;$('kind').textContent=kind?(T[kind]+(source?' · '+languageName(source,lang):'')):'';$('copy').disabled=!value;$('download').disabled=!value}
-function selectedEngine(){if(!Object.hasOwn(AI_TOOLS,tool))return 'local';if(mode==='auto')return ['available','same'].includes(status)?'browser':'local';return mode}
+function setCat(state){catState=state;$('companion').dataset.state=state;$('catState').textContent=T[state==='thinking'?'thinking':state==='download'?'downloading':state==='done'?'fulfilled':'idle']}
+function voiceUI(){ $('speak').disabled=!$('output').value||!globalThis.speechSynthesis||typeof globalThis.SpeechSynthesisUtterance!=='function';$('speak').textContent=T[speaking?'stopVoice':'listen'];}
+function stopSpeech(){if(globalThis.speechSynthesis)globalThis.speechSynthesis.cancel();speaking=false;voiceUI()}
+function readAloud(value,locale){if(speaking){stopSpeech();return}if(!value||!globalThis.speechSynthesis||typeof globalThis.SpeechSynthesisUtterance!=='function'){message('noVoice');return}
+ const voice=localVoice(speechSynthesis.getVoices(),locale||lang);if(!voice){message('noVoice');return}const utterance=new SpeechSynthesisUtterance(value.slice(0,12000));utterance.voice=voice;utterance.lang=voice.lang;utterance.onend=utterance.onerror=()=>{speaking=false;voiceUI()};speechSynthesis.cancel();speaking=true;voiceUI();speechSynthesis.speak(utterance)}
+function saveText(value,name){if(!value)return;const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function changeEngine(next){mode=next;$('engine').value=mode;$('consent').checked=false;message('');updateControls();if(mode==='cloud')refreshCloud()}
+
+function setOutput(value,kind='',source=''){$('output').value=value;lastKind=kind;lastLang=source;$('kind').textContent=kind?(T[kind]+(source?' · '+languageName(source,lang):'')):'';$('copy').disabled=!value;$('download').disabled=!value;voiceUI()}
+function selectedEngine(){const source=$('source').value,target=$('target').value,input=$('input').value;return routeEngine({tool,mode,status,qwenReady:isQwenReady(),m2mReady:m2mReady(),m2mSupported:supportsM2M(source,target),knownPhrase:tool==='translate'&&!!input.trim()&&phraseTranslate(input,source,target)!==null,hasInput:!!input.trim()})}
+function downloading(engine){return needsModelDownload(engine,{qwenReady:isQwenReady(),m2mReady:m2mReady(),status})}
+
 function ui(){
- T={...translations[lang],...extra[lang]};document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.title='NOVA ROW AI Hub — '+T.title;
+ T={...translations[lang],...extra[lang],...companion[lang]};document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.title='NOVA ROW AI Hub — '+T.title;
  for(const el of document.querySelectorAll('[data-t]'))el.textContent=T[el.dataset.t];
  const oldSource=$('source').value||lang,oldTarget=$('target').value||lang;
  fill($('ui'),UI_LANGS,lang,lang,true);fill($('source'),LANGS,lang,oldSource);fill($('target'),LANGS,lang,oldTarget);
@@ -22,83 +33,108 @@ function ui(){
  $('engine').replaceChildren();for(const [v,k] of [['auto','autoMode'],['local','localMode'],['browser','browserMode'],['qwen','qwenMode'],...(tool==='translate'?[['m2m','m2mMode']]:[]),['cloud','cloudMode']]){const opt=document.createElement('option');opt.value=v;opt.textContent=T[k];$('engine').append(opt)}$('engine').value=mode;$('engine').setAttribute('aria-label',T.engine);
  const nav=$('nav');nav.replaceChildren();for(const id of TOOLS){const b=document.createElement('button');b.type='button';b.className='nav-button';b.dataset.tool=id;b.disabled=running;b.setAttribute('aria-current',String(id===tool));const i=document.createElement('span');i.className='nav-icon';i.setAttribute('aria-hidden','true');i.textContent=icon[id];const label=document.createElement('span');label.textContent=T[id];b.append(i,label);b.addEventListener('click',()=>selectTool(id));nav.append(b)}
  $('languageCount').textContent='12 UI · '+LANGS.length+' BCP 47';document.querySelector('.top-actions>a').href='global-v3.html?lang='+(['ar','en','fr','de','es','tr'].includes(lang)?lang:'en');
- $('activeIcon').textContent=icon[tool];$('activeTitle').textContent=T[tool];$('input').placeholder=T.input;$('output').placeholder=T.output;
+ $('activeIcon').textContent=icon[tool];$('activeTitle').textContent=T[tool];$('input').placeholder=tool==='chat'?T.ask:T.input;$('output').placeholder=T.output;
  $('kind').textContent=lastKind?T[lastKind]+(lastLang?' · '+languageName(lastLang,lang):''):'';
- updateControls();renderHistory();showStatus()
+ $('companion').setAttribute('aria-label',T.companionTitle);setCat(catState);updateControls();renderHistory();showStatus()
 }
-function updateCounter(){$('counter').textContent=new Intl.NumberFormat(lang).format($('input').value.length)+' / '+new Intl.NumberFormat(lang).format(12000)}
+function updateCounter(){const engine=selectedEngine(),max=engine==='m2m'?1500:['qwen','cloud'].includes(engine)?3000:12000;const length=$('input').value.length;$('counter').textContent=new Intl.NumberFormat(lang).format(length)+' / '+new Intl.NumberFormat(lang).format(max);$('counter').className=length>max?'over-limit':''}
 function showStatus(){const badge=$('status'),engine=selectedEngine();badge.className='availability';badge.hidden=tool==='research';let key='localResult',ready=true;
  if(engine==='browser'){key=status==='same'?'localResult':status==='available'?'ready':status==='checking'?'checking':['downloadable','downloading'].includes(status)?'downloadable':'unavailable';ready=['available','same'].includes(status)}
- if(engine==='cloud'){key=cloud.configured?'cloudReady':'cloudPending';ready=cloud.configured}
+ if(engine==='cloud'){key=cloud.configured?'cloudReady':'cloudMode';ready=cloud.configured}
  if(engine==='qwen'){key=isQwenReady()?'qwenReady':'downloadable';ready=isQwenReady()}
  if(engine==='m2m'){const pair=supportsM2M($('source').value,$('target').value);key=!pair?'unavailable':m2mReady()?'m2mReady':'downloadable';ready=pair&&m2mReady()}
  badge.textContent=T[key];badge.classList.add(ready?'ready':'warn')
 }
-function accountUI(){const active=mode==='cloud';$('accountPanel').hidden=!active;$('accountForm').hidden=!!session;$('logout').hidden=!session;$('login').disabled=authBusy||running;$('signup').disabled=authBusy||running;$('logout').disabled=authBusy||running;$('email').disabled=authBusy||running;$('password').disabled=authBusy||running;if(session)$('accountMessage').textContent=T.loggedIn;else if(!authBusy&&$('accountMessage').textContent===T.loggedIn)$('accountMessage').textContent=''}
+function accountUI(){const active=mode==='cloud'&&cloud.configured;$('accountPanel').hidden=!active;$('accountForm').hidden=!!session;$('logout').hidden=!session;$('login').disabled=authBusy||running;$('signup').disabled=authBusy||running;$('logout').disabled=authBusy||running;$('email').disabled=authBusy||running;$('password').disabled=authBusy||running;if(session)$('accountMessage').textContent=T.loggedIn;else if(!authBusy&&$('accountMessage').textContent===T.loggedIn)$('accountMessage').textContent=''}
 function updateControls(){
- const ai=Object.hasOwn(AI_TOOLS,tool),research=tool==='research',engine=selectedEngine(),nativeReady=['available','same'].includes(status)||['downloadable','downloading'].includes(status)&&$('consent').checked;
+ const ai=Object.hasOwn(AI_TOOLS,tool),research=tool==='research',engine=selectedEngine(),needsDownload=downloading(engine);
+ $('toolPanel').className='tool-panel'+(tool==='chat'?' chat-mode':'');
  $('targetWrap').hidden=!ai;$('selectors').hidden=research||tool==='json';$('enginePanel').hidden=!ai;$('engine').disabled=running;
- const consentNeeded=engine==='cloud'||engine==='qwen'&&!isQwenReady()||engine==='m2m'&&!m2mReady()||engine==='browser'&&['downloadable','downloading'].includes(status);
- $('consentWrap').hidden=!consentNeeded;$('consentText').textContent=engine==='cloud'?T.cloudConsent:engine==='qwen'?T.downloadModel:engine==='m2m'?T.m2mConsent:T.consent;
+ const consentNeeded=engine==='cloud'&&cloud.configured;$('consentWrap').hidden=!consentNeeded;$('consentText').textContent=T.cloudConsent;
+ $('downloadHint').hidden=!needsDownload||running;$('downloadHint').textContent=needsDownload?T.downloadNotice:'';
  $('manual').hidden=!ai;$('research').hidden=!research;
- $('run').hidden=research;$('run').disabled=running||engine==='browser'&&!nativeReady||engine==='qwen'&&!isQwenReady()&&!$('consent').checked||engine==='m2m'&&(!supportsM2M($('source').value,$('target').value)||!m2mReady()&&!$('consent').checked)||engine==='cloud'&&(!cloud.configured||!session||!$('consent').checked);
- $('run').textContent=T.run+' · '+T[engine==='local'?'localMode':engine==='cloud'?'cloudMode':engine==='qwen'?'qwenMode':engine==='m2m'?'m2mMode':'browserMode'];
- $('local').hidden=!(ai&&engine!=='local'||tool==='text');$('local').textContent=tool==='text'?T.cleanup:T.localMode;
+ // Never dead-end the user with a disabled send button: it can route to local mode,
+ // request required consent/sign-in, or initiate the explicitly labeled model download.
+ $('run').hidden=research;$('run').disabled=running;
+ const cloudUnavailable=engine==='cloud'&&!cloud.configured;
+ const unavailableBrowser=engine==='browser'&&!['available','same','downloadable','downloading','checking'].includes(status);
+ const unsupportedPair=engine==='m2m'&&!supportsM2M($('source').value,$('target').value);
+ const label=cloudUnavailable||unavailableBrowser||unsupportedPair?T.cancelReady:needsDownload?T.downloadSend:tool==='chat'?T.send:tool==='translate'?T.translateNow:T.run;
+ $('run').textContent=label+(needsDownload&&!unsupportedPair?' · '+(engine==='qwen'?'Qwen ~512 MB':engine==='m2m'?'M2M100 ~650 MB':T.browserMode):'');
+ $('local').hidden=!(ai&&engine!=='local'||tool==='text');$('local').textContent=tool==='text'?T.cleanup:tool==='chat'?T.localMode:engine==='cloud'?T.cancelReady:T.localMode;
  $('local').disabled=running;$('cancel').hidden=!running;
- $('engineHint').textContent=engine==='qwen'?T.modelWarn:engine==='m2m'?T.m2mNotice:engine==='cloud'?(cloud.configured?T.cloudNotice:T.cloudPending+' · '+T.cloudNotice):engine==='local'?(tool==='translate'?T.phraseOnly:T.localGuide):'';
- document.querySelector('.privacy p').textContent=engine==='cloud'?T.cloudNotice:T.modelPrivacy;
- $('input').disabled=running;$('example').disabled=running;$('clear').disabled=running;$('prompt').disabled=running;$('ui').disabled=running;$('source').disabled=running;$('target').disabled=running;$('consent').disabled=running;
+ $('engineHint').textContent=engine==='qwen'?T.modelWarn:engine==='m2m'?(unsupportedPair?T.noPair:T.m2mNotice):engine==='cloud'?(cloud.configured?T.cloudNotice:T.cloudUnavailable):engine==='local'?(tool==='translate'?T.phraseOnly:tool==='chat'?T.localChat:T.localGuide):unavailableBrowser?T.unavailable:'';
+ document.querySelector('.privacy p').textContent=engine==='cloud'&&cloud.configured?T.cloudNotice:T.modelPrivacy;
+ $('input').disabled=running;$('attach').disabled=running;$('example').disabled=running;$('clear').disabled=running;$('prompt').disabled=running;$('ui').disabled=running;$('source').disabled=running;$('target').disabled=running;$('consent').disabled=running;$('companion').disabled=running;
  for(const b of $('nav').querySelectorAll('button'))b.disabled=running;
- $('historySection').hidden=tool!=='chat';$('clearHistory').disabled=running||!history.length;accountUI();showStatus()
+ for(const b of $('quick').querySelectorAll('button'))b.disabled=running;
+ $('historySection').hidden=tool!=='chat';$('clearHistory').disabled=running||!history.length;$('exportChat').disabled=running||!history.length;$('keyboard').hidden=tool!=='chat';accountUI();voiceUI();updateCounter();showStatus()
 }
 async function refresh(){const id=++checkID;status='checking';updateControls();if(!Object.hasOwn(AI_TOOLS,tool)){status='local';updateControls();return}
  const isTranslation=tool==='translate';const result=await modelStatus(isTranslation?globalThis.Translator:globalThis.LanguageModel,$('source').value,$('target').value,isTranslation);
  if(id!==checkID)return;status=result;updateControls()}
 async function refreshCloud(){cloud=await cloudStatus();updateControls()}
-function selectTool(id){if(running||!TOOLS.includes(id))return;tool=id;if(tool!=='translate'&&mode==='m2m'){mode='auto';stopM2M()}lastKind='';lastLang='';setOutput('');message('');$('consent').checked=false;ui();refresh()}
-function renderHistory(){const el=$('history');el.replaceChildren();for(const turn of history.slice(-6)){const item=document.createElement('div');item.className='turn';const user=document.createElement('strong');user.textContent=T.input;const p=document.createElement('p');p.dir='auto';p.textContent=turn.user;const reply=document.createElement('strong');reply.textContent=T.output;const a=document.createElement('p');a.dir='auto';a.textContent=turn.answer;item.append(user,p,reply,a);el.append(item)}$('clearHistory').disabled=running||!history.length}
-async function copy(value,kind=lastKind,source=lastLang){try{await navigator.clipboard.writeText(value);message('copied')}catch{message('copyFail');setOutput(value,kind,source);$('output').select()}}
+function selectTool(id){if(running||!TOOLS.includes(id))return;const changed=tool!==id;tool=id;if(changed)mode='auto';if(tool==='translate'&&changed&&$('source').value===$('target').value)$('target').value=$('source').value==='en'?'ar':'en';stopSpeech();lastKind='';lastLang='';setOutput('');message('');$('consent').checked=false;ui();refresh()}
+function renderHistory(){const el=$('history');el.replaceChildren();$('welcome').hidden=!!(history.length||pendingTurn);
+ const bubble=(role,text,kind='',locale='')=>{const b=document.createElement('div');b.className='chat-bubble '+role;const label=document.createElement('strong');label.textContent=role==='user'?T.input:'NOVA · '+(kind?T[kind]||kind:T.thinking);const p=document.createElement('p');p.dir='auto';p.textContent=text;b.append(label,p);if(role==='assistant'&&kind){const tools=document.createElement('div');tools.className='bubble-tools';const copyBtn=document.createElement('button');copyBtn.type='button';copyBtn.className='link-button';copyBtn.textContent=T.copy;copyBtn.addEventListener('click',()=>copy(text,kind,locale));tools.append(copyBtn);b.append(tools)}return b};
+ for(const turn of history.slice(-12)){const item=document.createElement('div');item.className='turn';item.append(bubble('user',turn.user),bubble('assistant',turn.answer,turn.kind||'aiResult',turn.locale));el.append(item)}
+ if(pendingTurn){const item=document.createElement('div');item.className='turn';item.append(bubble('user',pendingTurn),bubble('assistant pending',T[catState==='download'?'downloading':'thinking']));el.append(item)}
+ $('clearHistory').disabled=running||!history.length;$('exportChat').disabled=running||!history.length;if(el.scrollHeight)el.scrollTop=el.scrollHeight
+}
+async function copy(value,kind=lastKind,source=lastLang){try{await navigator.clipboard.writeText(value);message('copied')}catch{message('copyFail');setOutput(value,kind,source);if(tool!=='chat')$('output').select()}}
 function inputValue(){const value=$('input').value;if(!value.trim()){message('noInput');$('input').focus();return ''}return value}
 function getPrompt(value){return buildPrompt({tool,source:$('source').value,target:$('target').value,input:value,history})}
-function storeTurn(value,answer){if(tool==='chat'){history.push({user:value,answer});history=history.slice(-6);renderHistory();$('input').value='';updateCounter()}}
-function runLocal(clean=false){const value=inputValue();if(!value)return;message('');try{
+function storeTurn(value,answer,kind=lastKind,locale=lastLang){if(tool==='chat'){pendingTurn='';history.push({user:value,answer,kind,locale});history=history.slice(-12);renderHistory();$('input').value='';updateCounter()}}
+function runLocal(clean=false){const value=inputValue();if(!value)return;stopSpeech();message('');try{
  let answer,source='';
- if(Object.hasOwn(AI_TOOLS,tool)){source=tool==='summary'?$('source').value:tool==='translate'?$('target').value:'';answer=localDraft({tool,input:value,source:$('source').value,target:$('target').value,locale:lang});if(answer===null){setOutput('');message('phraseOnly');return}}
+ if(Object.hasOwn(AI_TOOLS,tool)){source=tool==='summary'?$('source').value:tool==='translate'?$('target').value:'';answer=localDraft({tool,input:value,source:$('source').value,target:$('target').value,locale:lang});if(answer===null){setOutput('');changeEngine('auto');message('phraseOnly');return}}
  else if(tool==='text'){const stats=localStats(value,$('source').value);answer=clean?cleanText(value):['words','characters','sentences','lines'].map(k=>T[k]+': '+new Intl.NumberFormat(lang).format(stats[k])).join('\n')}
  else if(tool==='json')answer=formatJSON(value);
  else return;
- setOutput(answer,'localResult',source);storeTurn(value,answer);message('done');
+ setOutput(answer,'localResult',source||lang);storeTurn(value,answer);setCat('done');message('done');updateControls();
  }catch{message(tool==='json'?'jsonError':'error')}}
 async function run(){
- if(running)return;const engine=selectedEngine();if(engine==='local'){runLocal();return}
+ if(running)return;const engine=selectedEngine();
+ if(engine==='cloud'&&!cloud.configured||engine==='browser'&&!['available','same','downloadable','downloading','checking'].includes(status)||engine==='m2m'&&!supportsM2M($('source').value,$('target').value)){changeEngine('auto');message(engine==='cloud'?'cloudUnavailable':'noPair');return}
+ if(engine==='local'){runLocal();return}
  const value=inputValue();if(!value)return;const translate=tool==='translate',source=$('source').value,target=$('target').value,was=status;
  if(engine==='m2m'&&value.length>1500){message('inputM2M');return}
  if(['qwen','cloud'].includes(engine)&&value.length>3000){message('inputTooLong');return}
- if(engine==='cloud'&&(!session||!cloud.configured||!$('consent').checked)){message(session?'cloudError':'authRequired');return}
- running=true;controller=new AbortController();const signal=controller.signal;message('checking');setOutput('');$('progress').hidden=engine==='cloud'||engine==='browser'&&['available','same'].includes(was);$('progress').value=0;updateControls();
+ if(engine==='cloud'&&(!session||!cloud.configured||!$('consent').checked)){message(!session?'signInCloud':'consentCloud');if(!session)$('email').focus();else $('consent').focus();return}
+ // Clicking the explicitly labeled download/action button is affirmative local download consent.
+ const approved=engine==='cloud'?$('consent').checked:downloading(engine);
+ if(engine==='qwen')stopM2M();else if(engine==='m2m')stopQwen();
+ stopSpeech();running=true;controller=new AbortController();const signal=controller.signal;setCat(approved&&engine!=='cloud'?'download':'thinking');if(tool==='chat')pendingTurn=value;
+ message(approved&&engine!=='cloud'?'downloading':'thinking');setOutput('');$('progress').hidden=!approved||engine==='cloud';$('progress').value=0;updateControls();renderHistory();
  try{let answer,kind='aiResult';
- if(engine==='browser'){answer=await invokeModel({api:translate?globalThis.Translator:globalThis.LanguageModel,source,target,translator:translate,status:was,approved:$('consent').checked,input:translate?value:getPrompt(value),signal,onProgress:p=>{$('progress').value=p}});if(was==='same')kind='localResult'}
- else if(engine==='qwen'){answer=await qwenGenerate({prompt:qwenPrompt({tool,source,target,input:value,history}),approved:$('consent').checked,signal,onProgress:p=>{$('progress').value=p},onReady:()=>{$('progress').hidden=true;message('qwenReady')}})}
- else if(engine==='m2m'){answer=await translateM2M({input:value,source,target,approved:$('consent').checked,signal,onProgress:p=>{$('progress').value=p},onReady:()=>{$('progress').hidden=true;message('m2mReady')}});if(source===target)kind='localResult'}
+ if(engine==='browser'){answer=await invokeModel({api:translate?globalThis.Translator:globalThis.LanguageModel,source,target,translator:translate,status:was,approved,input:translate?value:getPrompt(value),signal,onProgress:p=>{$('progress').value=p}});if(was==='same')kind='localResult'}
+ else if(engine==='qwen'){answer=await qwenGenerate({prompt:qwenPrompt({tool,source,target,input:value,history}),approved,signal,onProgress:p=>{$('progress').value=p},onReady:()=>{$('progress').hidden=true;setCat('thinking');message('thinking');renderHistory()}})}
+ else if(engine==='m2m'){answer=await translateM2M({input:value,source,target,approved,signal,onProgress:p=>{$('progress').value=p},onReady:()=>{$('progress').hidden=true;setCat('thinking');message('thinking');renderHistory()}});if(source===target)kind='localResult'}
  else if(engine==='cloud'){const result=await cloudGenerate({token:session.access_token,tool,source,target,input:value,history,signal});answer=result.answer;kind='cloudResult';$('quota').textContent=(result.tier||'free').toUpperCase()+' · '+result.remaining+' / '+(result.tier==='pro'?25:5)}
  if(signal.aborted)return;
- setOutput(answer,kind,target);storeTurn(value,answer);message(translate&&['qwen','m2m'].includes(engine)&&!translationLooksLikeTarget(answer,target)?'translationMismatch':'done');
- }catch(e){if(signal.aborted){message('cancel')}else if(engine==='cloud'){const key=['USER_LIMIT','GLOBAL_LIMIT','PROVIDER_LIMIT'].includes(e.message)?'limit':e.message==='AUTH_REQUIRED'?'authRequired':'cloudError';if(key==='authRequired'){session=null;accountUI()}message(key)}else message(engine==='qwen'?'qwenError':'error')}finally{running=false;controller=null;$('progress').hidden=true;$('consent').checked=false;updateControls();refresh()}
+ setOutput(answer,kind,target);storeTurn(value,answer);setCat('done');message(['qwen','m2m'].includes(engine)&&!translationLooksLikeTarget(answer,target)?(translate?'translationMismatch':'unsupportedLanguage'):'done');
+ }catch(e){setCat('idle');if(signal.aborted){message('cancel')}else if(engine==='cloud'){const key=['USER_LIMIT','GLOBAL_LIMIT','PROVIDER_LIMIT'].includes(e.message)?'limit':e.message==='AUTH_REQUIRED'?'authRequired':'cloudError';if(key==='authRequired'){session=null;accountUI()}message(key)}else message(engine==='qwen'?'qwenError':'error')}finally{running=false;controller=null;pendingTurn='';$('progress').hidden=true;$('consent').checked=false;updateControls();renderHistory();refresh()}
 }
 async function loginAction(register){if(authBusy||running)return;const email=$('email').value.trim(),password=$('password').value;if(!email||!email.includes('@')||password.length<12){$('accountMessage').textContent=T.authFail;return}authBusy=true;accountUI();$('accountMessage').textContent=T.checking;
  try{const response=await (register?signUp(email,password):signIn(email,password));if(response.access_token&&response.user?.email_confirmed_at){session={access_token:response.access_token};$('accountMessage').textContent=T.loggedIn;$('email').value=''}else if(register){$('accountMessage').textContent=T.verifyEmail}else{$('accountMessage').textContent=T.authFail}}catch{$('accountMessage').textContent=T.authFail}finally{$('password').value='';authBusy=false;updateControls();refreshCloud()}}
 $('ui').addEventListener('change',()=>{if(running)return;lang=uiLang($('ui').value);const url=new URL(location.href);url.searchParams.set('lang',lang);try{window.history.replaceState(null,'',url)}catch{}ui();updateCounter();refresh()});
-$('engine').addEventListener('change',()=>{mode=$('engine').value;if(mode==='m2m')stopQwen();else if(mode==='qwen')stopM2M();$('consent').checked=false;message('');updateControls();if(mode==='cloud')refreshCloud()});
+$('engine').addEventListener('change',()=>changeEngine($('engine').value));
 for(const id of ['source','target'])$(id).addEventListener('change',()=>{$('consent').checked=false;refresh()});
 $('consent').addEventListener('change',updateControls);
-$('input').addEventListener('input',updateCounter);
-$('input').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!$('run').disabled&&!$('run').hidden){e.preventDefault();run()}});
-$('clear').addEventListener('click',()=>{$('input').value='';setOutput('');updateCounter();message('');$('input').focus()});
+$('input').addEventListener('input',()=>{updateCounter();updateControls()});
+$('input').addEventListener('keydown',e=>{if(!e.isComposing&&((tool==='chat'&&!e.shiftKey)||e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!$('run').disabled&&!$('run').hidden){e.preventDefault();if(downloading(selectedEngine())){message('downloadNotice');$('run').focus();return}run()}});
+$('clear').addEventListener('click',()=>{stopSpeech();$('input').value='';setOutput('');updateCounter();message('');updateControls();$('input').focus()});
 $('example').addEventListener('click',()=>{$('input').value=tool==='json'?'{"project":"NOVA ROW","languages":12,"tools":11}':tool==='translate'?phraseExample(lang):examples[lang];$('source').value=lang;if(tool==='translate')$('target').value=lang==='en'?'ar':'en';updateCounter();$('consent').checked=false;refresh();$('input').focus()});
-$('run').addEventListener('click',run);$('local').addEventListener('click',()=>runLocal(true));$('cancel').addEventListener('click',()=>controller?.abort());
+$('run').addEventListener('click',run);$('local').addEventListener('click',()=>{if(mode==='cloud'){changeEngine('auto');return}if(Object.hasOwn(AI_TOOLS,tool))changeEngine('local');runLocal(true)});$('cancel').addEventListener('click',()=>controller?.abort());
 $('copy').addEventListener('click',()=>copy($('output').value));$('prompt').addEventListener('click',()=>{const value=inputValue();if(value){try{copy(getPrompt(value),'prompt','')}catch{message('error')}}});
-$('download').addEventListener('click',()=>{const value=$('output').value;if(!value)return;const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='nova-row-'+tool+'.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)});
-$('clearHistory').addEventListener('click',()=>{history=[];renderHistory();setOutput('');message('done')});
+$('download').addEventListener('click',()=>saveText($('output').value,'nova-row-'+tool+'.txt'));
+$('speak').addEventListener('click',()=>readAloud($('output').value,lastLang||lang));
+$('exportChat').addEventListener('click',()=>saveText(chatExport(history),'nova-row-conversation.txt'));
+$('clearHistory').addEventListener('click',()=>{stopSpeech();history=[];pendingTurn='';renderHistory();setOutput('');$('input').value='';updateCounter();setCat('idle');message('');updateControls();$('input').focus()});
+$('companion').addEventListener('click',()=>{if(running)return;selectTool('chat');changeEngine('auto');$('input').focus()});
+for(const button of $('quick').querySelectorAll('button'))button.addEventListener('click',()=>{selectTool(button.dataset.quick);changeEngine('auto');$('input').focus()});
+$('attach').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async()=>{const file=$('file').files?.[0];if(!file)return;try{const text=await readTextFile(file);if(running)return;$('input').value=text;updateCounter();updateControls();message('sourceFile');$('input').focus()}catch{message('fileError')}finally{$('file').value=''}});
 $('search').addEventListener('click',()=>{const value=inputValue();if(value){try{window.open(searchURL(value),'_blank','noopener,noreferrer')}catch{message('error')}}});
 $('login').addEventListener('click',()=>loginAction(false));$('signup').addEventListener('click',()=>loginAction(true));
 $('logout').addEventListener('click',async()=>{if(!session||authBusy)return;const token=session.access_token;session=null;$('accountMessage').textContent='';$('quota').textContent='';$('consent').checked=false;history=[];renderHistory();setOutput('');updateControls();try{await signOut(token)}catch{}});
