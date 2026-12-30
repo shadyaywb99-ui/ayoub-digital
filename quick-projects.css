@@ -1,0 +1,20 @@
+/* Small-project enquiry — supplemental to the existing price cards. */
+.quick-brief{margin:34px 0 0;padding:24px;border:1px solid #90a79c;border-radius:12px;background:#fffdf6;scroll-margin-block-start:18px}
+.quick-brief[hidden],.quick-brief [hidden]{display:none!important}
+.quick-brief h2{font-size:clamp(23px,3vw,32px);line-height:1.2}
+.quick-brief p{margin-block:8px 18px}
+.quick-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.quick-form label{display:grid;gap:6px;min-width:0;font-weight:650}
+.quick-form .full{grid-column:1/-1}
+.quick-brief input,.quick-brief select,.quick-brief textarea{box-sizing:border-box;width:100%;min-width:0;padding:11px 12px;border:1px solid #708b80;border-radius:8px;background:#fff;color:#103d34;font:inherit}
+.quick-brief textarea{min-height:110px;resize:vertical;white-space:pre-wrap}
+.quick-brief button,.quick-brief .quick-action{display:inline-flex;justify-content:center;align-items:center;text-align:center;max-width:100%;box-sizing:border-box;min-height:44px;background:#103d34;color:white;padding:11px 16px;border:1px solid #103d34;border-radius:8px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none}
+.quick-brief .secondary{background:transparent;color:#103d34}
+.quick-brief :is(button,a,input,select,textarea):focus-visible{outline:3px solid #a6581c;outline-offset:3px}
+.quick-brief .quick-actions{display:flex;flex-wrap:wrap;gap:10px;margin-block:12px}
+.quick-brief .quick-note{font-size:.92em;color:#3e6154;line-height:1.5}
+.quick-brief #brief-status{min-height:1.5em;margin-block:8px 0}
+.quick-brief #brief-output{margin-block-start:20px;padding-block-start:16px;border-top:1px solid #90a79c}
+.quick-brief #brief-preview{min-height:175px}
+@media(max-width:600px){.quick-brief{padding:16px}.quick-form{grid-template-columns:1fr}.quick-actions>*{flex:1 1 100%}}
+@media print{.quick-brief{display:none!important}}
