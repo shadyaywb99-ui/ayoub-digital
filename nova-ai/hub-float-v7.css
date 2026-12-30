@@ -1,0 +1,25 @@
+/* A single NOVA character moves from the hero into its fixed viewport dock. */
+.companion-home{position:relative;min-width:190px;flex-shrink:0;min-height:160px;display:grid;place-items:center}
+.companion-shell{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:230px;color:white;isolation:isolate}
+.companion-controls{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;direction:inherit}
+.companion-controls button{border:1px solid #b7c8e44c;background:#ffffff14;padding:6px 9px;border-radius:20px;color:#f5fbff;font-size:.73rem;font-weight:650;line-height:1.2;min-height:32px}
+.companion-controls button:hover{background:#ffffff28;border-color:#a5f4e3}
+.companion-controls .cat-move{cursor:grab;touch-action:none;min-width:32px;font-size:1rem}
+.companion-card{touch-action:pan-y}.companion-shell.is-floating .companion-card{touch-action:none;cursor:grab}
+.companion-shell.is-floating{position:fixed;inset:auto;z-index:90;width:154px;max-width:calc(100vw - 16px);border:1px solid #aebfe87a;border-radius:23px;background:radial-gradient(circle at 50% 20%,#415889,#172744 70%);padding:7px 7px 9px;box-shadow:0 12px 37px #13274b55}
+.companion-shell.is-floating .companion-card{min-width:0;width:100%;max-width:none;gap:0;cursor:grab}
+.companion-shell.is-floating .cat-scene{width:128px;height:95px;scale:.76;transform-origin:center}
+.companion-shell.is-floating .companion-caption{font-size:.72rem;max-width:100%;line-height:1.1}
+.companion-shell.is-floating .companion-caption small{font-size:.61rem;line-height:1.3}
+.companion-shell.is-floating .companion-controls{gap:4px}
+.companion-shell.is-floating .companion-controls button{font-size:.61rem;padding:5px 7px;min-height:30px}
+.companion-shell.is-floating .cat-move{font-size:.82rem}
+.companion-shell.is-dragging,.companion-shell.is-dragging *{cursor:grabbing!important;user-select:none;touch-action:none}
+.float-notice{margin:0;color:#e3edff;font-size:.72rem;line-height:1.4;text-align:center;max-width:200px}
+.nova-pip{margin:0;background:#f0f3fa;color:#192d4a;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:12px;box-sizing:border-box}
+.nova-pip *{box-sizing:border-box}.pip-cat-head{background:radial-gradient(circle at 50% 20%,#475b95,#152744);border-radius:19px;color:white;padding:2px 8px 10px;display:grid;justify-items:center;gap:3px}
+.pip-cat-head .companion-card{min-width:0;cursor:default;pointer-events:none;max-width:100%;gap:0}.pip-cat-head .cat-scene{height:92px;width:144px;scale:.74;transform-origin:center}.pip-cat-head .companion-caption{font-size:.76rem}.pip-cat-head .companion-caption small{font-size:.68rem}
+.pip-log{border:1px solid #dce5f3;background:#fff;border-radius:13px;margin:9px 0;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:82px;max-height:160px;overflow:auto;line-height:1.55}
+.pip-log:empty{min-height:40px}.pip-text{width:100%;height:72px;min-height:48px;resize:vertical;border-radius:11px;border:1px solid #cbd9ee;background:#fff;padding:9px;font:inherit;color:#192d4a}
+.pip-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.pip-actions button{background:#3e58a4;color:white;border:0;border-radius:10px;padding:8px 10px;min-height:35px;font:600 12px/1.3 system-ui;cursor:pointer}.pip-actions button.alt{color:#334b88;background:white;border:1px solid #d2dcf1}.pip-actions button:disabled{opacity:.5;cursor:default}.pip-msg{color:#52637a;font-size:11px;margin:7px 0 0}
+@media(max-width:640px){.companion-home{min-width:106px;max-width:132px;min-height:104px}.companion-shell{gap:4px;max-width:132px}.companion-controls{gap:3px}.companion-controls button{font-size:.61rem;padding:5px 6px;min-height:28px}.companion-shell.is-floating{width:135px}.companion-shell.is-floating .cat-scene{scale:.68;width:112px;height:84px}}
