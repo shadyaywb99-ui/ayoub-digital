@@ -25,3 +25,54 @@
  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();openHub();}});
  input.addEventListener('input',()=>{status.textContent=defaultStatus;});
 })();
+
+/* Keep NOVA AI accessible beyond the first screen without obscuring the hero. */
+(()=>{
+ const dock=document.querySelector('#nr-ai-dock'),toggle=document.querySelector('#nr-ai-dock-toggle'),menu=document.querySelector('#nr-ai-dock-menu'),close=document.querySelector('#nr-ai-dock-close'),panel=document.querySelector('#nr-ai-panel');
+ if(!dock||!toggle||!menu||!close||!panel)return;
+ let heroVisible=false,open=false;
+ function isEditing(){
+  const target=document.activeElement;
+  return window.matchMedia('(max-width: 600px)').matches&&target instanceof HTMLElement&&!dock.contains(target)&&(target.matches('input:not([type=button]):not([type=submit]), textarea, select, [contenteditable=true]'));
+ }
+ function setOpen(value,restore=false){
+  open=value;
+  menu.hidden=!open;
+  toggle.setAttribute('aria-expanded',String(open));
+  if(restore)toggle.focus({preventScroll:true});
+ }
+ function sync(){
+  const focused=dock.contains(document.activeElement);
+  if(isEditing()){
+   setOpen(false);
+   dock.hidden=true;
+  }else if(heroVisible&&!open&&!focused){
+   dock.hidden=true;
+  }else{
+   dock.hidden=false;
+  }
+ }
+ function update(){
+  const rect=panel.getBoundingClientRect();
+  const visibleHeight=Math.max(0,Math.min(rect.bottom,window.innerHeight)-Math.max(rect.top,0));
+  heroVisible=visibleHeight>=Math.min(140,rect.height/3);
+  sync();
+ }
+ toggle.addEventListener('click',()=>setOpen(!open));
+ close.addEventListener('click',()=>{setOpen(false,true);sync();});
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&open){const focused=dock.contains(document.activeElement);if(focused)event.preventDefault();setOpen(false,focused);sync();}
+ });
+ document.addEventListener('pointerdown',event=>{if(open&&!dock.contains(event.target)){setOpen(false);sync();}});
+ document.addEventListener('focusin',sync);
+ dock.addEventListener('focusout',()=>queueMicrotask(sync));
+ window.addEventListener('resize',update,{passive:true});
+ if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(update,{threshold:[0,.1,.2,.3,.4,.5,.75,1]});
+  observer.observe(panel);
+ }else{
+  window.addEventListener('scroll',update,{passive:true});
+ }
+ window.addEventListener('pageshow',update);
+ update();
+})();
