@@ -150,3 +150,26 @@ floating=setupFloatingCompanion({
  send:async(value,local)=>{if(running)return false;selectTool('chat');changeEngine(local?'local':'qwen');$('source').value=lang;$('target').value=lang;$('input').value=value;updateControls();if(local)runLocal();else await run();return history.at(-1)?.user===value&&!!history.at(-1)?.answer},
  cancel:()=>controller?.abort(),dictate:fn=>studio?.dictate(fn),speak:()=>readAloud(history.at(-1)?.answer||'',lastLang||lang),openCloud:()=>{selectTool('chat');changeEngine('cloud');$('membership').open=true;$('input').focus()}
 });
+
+// A homepage draft is a local, one-use handoff. No request is submitted automatically.
+(()=>{
+ const url=new URL(location.href), allowed=['chat','translate','summary','write'];
+ const requested=url.searchParams.get('tool');
+ if(!allowed.includes(requested))return;
+ if(requested!==tool)selectTool(requested);
+ if(url.searchParams.get('handoff')!=='1')return;
+ let draft=null;
+ try{
+  const key='nova-row:homepage-draft:v1',raw=sessionStorage.getItem(key);
+  sessionStorage.removeItem(key);
+  if(raw)draft=JSON.parse(raw);
+ }catch{}
+ url.searchParams.delete('handoff');
+ try{window.history.replaceState(null,'',url)}catch{}
+ const now=Date.now();
+ if(draft&&draft.tool===requested&&Number.isFinite(draft.expires)&&draft.expires>=now&&draft.expires<=now+120000&&typeof draft.text==='string'&&draft.text.trim()){
+  $('input').value=draft.text.slice(0,3000);
+  $('consent').checked=false;
+  $('input').dispatchEvent(new Event('input',{bubbles:true}));
+ }
+})();
