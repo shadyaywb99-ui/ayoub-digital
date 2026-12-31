@@ -60,3 +60,17 @@ html[dir=rtl] .nr-showcase-copy h2{letter-spacing:0;line-height:1.35}.nr-showcas
 @media(max-width:940px){.nova-ai-first .nr-ai-hero{grid-template-columns:1fr;min-height:0;gap:27px}.nova-ai-first .nr-hero h1{font-size:clamp(42px,8vw,77px)}html[dir=rtl] .nova-ai-first .nr-hero h1{font-size:clamp(36px,7vw,68px)}html[lang=de] .nova-ai-first .nr-hero h1{font-size:clamp(37px,7vw,65px)}.nr-ai-panel{width:100%;max-width:720px}.nr-showcase{grid-template-columns:1fr}.nr-ai-welcome{grid-template-columns:1fr 140px}}
 @media(max-width:480px){.nova-ai-first .nr-ai-hero{padding:20px 15px;border-radius:20px}.nr-ai-panel{padding:14px;border-radius:16px}.nr-ai-welcome{grid-template-columns:minmax(0,1fr) 100px;min-height:118px;margin:4px 0 6px}.nr-ai-welcome h2{font-size:24px}.nr-ai-welcome .nr-ai-welcome-text p{font-size:12px}.nr-cat-scene{height:113px;transform:scale(.82)}.nr-cat-orbit{width:115px;height:115px}.nr-ai-tools{gap:5px}.nr-ai-tools :is(button,a){padding:6px 8px;font-size:11px}.nr-showcase{padding:18px;border-radius:20px}.nr-ai-compose{padding:10px}.nr-ai-wordmark{font-size:12px}.nr-ai-wordmark>span{width:29px;height:29px}.nr-hub-open{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.nr-ai-cat,.nr-cat-eyes,.nr-cat-tail{animation:none}}
+/* Finish the shared palette and maintain contrast for the existing portal button. */
+.nova-ai-first .nr-topnav>[data-portal]:not([hidden]){background:#273c62;color:#f5f8ff;border:1px solid #53688d}
+.nova-ai-first .nr-topnav>[data-portal]:not([hidden]):hover{background:#3b527a;color:#fff}
+.nova-ai-first .nr-section-kicker{color:#3155a3}.nova-ai-first .nr-section-head h2,.nova-ai-first .nr-film h2,.nova-ai-first .stack-headline{color:#182a49}
+.nova-ai-first .nr-section-head p,.nova-ai-first .nr-film p,.nova-ai-first .nr-product-body p{color:#53647d}
+.nova-ai-first .nr-product-tile{border-color:#d6dff0;box-shadow:0 10px 28px #1e375817}.nova-ai-first .nr-product-tile:hover{border-color:#9cadd1}
+.nova-ai-first .nr-product-visual{background:linear-gradient(130deg,#26365f,#47468b)}
+.nova-ai-first .nr-desk .nr-product-visual{background:linear-gradient(130deg,#183b58,#286b89)}
+.nova-ai-first .nr-property .nr-product-visual{background:linear-gradient(130deg,#24445b,#467b83)}
+.nova-ai-first .nr-mini-mark{background:#25395f;color:#c5eaff;border-color:#94b1e17d;text-shadow:0 0 15px #8fc9fa73}
+.nova-ai-first .nr-mini-list i{background:#c1eaff}.nova-ai-first .nr-product-body h3{color:#152a49}.nova-ai-first .nr-product-body small{color:#47668d}
+.nova-ai-first .nr-tile-link{color:#253d72;background:#eef2ff;border-color:#d8e1f4}.nova-ai-first .nr-tile-link:hover{background:#dce7ff;border-color:#9cb7ec}
+.nova-ai-first .nr-film{background:#e8eefb;border-color:#d1dcee}.nova-ai-first #project-picker{border-color:#d6deed}.nova-ai-first #project-picker h2{color:#1a3055}.nova-ai-first #project-picker .nr-example{background:#edf2fc;border-color:#d8e2f5}
+.nova-ai-first .project-showcase .pitch h2{color:#203956}.nova-ai-first .project-showcase .showroom{background:linear-gradient(145deg,#e1e9fa,#f3f6fc);border-color:#d6e0ef}
