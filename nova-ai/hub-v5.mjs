@@ -1,3 +1,5 @@
+import {starterInput} from './hub-starter-v11.mjs';
+import {productPath} from './product-discovery-v1.mjs';
 import {LANGS,TOOLS,AI_TOOLS,buildPrompt,localStats,extractSummary,formatJSON,cleanText,searchURL,modelStatus,invokeModel} from './hub-core-v4.mjs';
 import {UI_LANGS,translations,uiLang,examples} from './hub-i18n-v4.mjs';
 import {extra,localDraft,phraseExample,phraseTranslate} from './hub-local-v5.mjs?v=6';
@@ -37,8 +39,8 @@ function ui(){
  $('engine').replaceChildren();for(const [v,k] of [['auto','autoMode'],['local','localMode'],['browser','browserMode'],['qwen','qwenMode'],...(tool==='translate'?[['m2m','m2mMode']]:[]),['cloud','cloudMode']]){const opt=document.createElement('option');opt.value=v;opt.textContent=T[k];$('engine').append(opt)}$('engine').value=mode;$('engine').setAttribute('aria-label',T.engine);
  const nav=$('nav');nav.replaceChildren();for(const id of TOOLS){const b=document.createElement('button');b.type='button';b.className='nav-button';b.dataset.tool=id;b.disabled=running;b.setAttribute('aria-current',String(id===tool));const i=document.createElement('span');i.className='nav-icon';i.setAttribute('aria-hidden','true');i.textContent=icon[id];const label=document.createElement('span');label.textContent=T[id];b.append(i,label);b.addEventListener('click',()=>selectTool(id));nav.append(b)}
  $('languageCount').textContent='12 UI · '+LANGS.length+' BCP 47 · '+M2M_LANGS.length+' M2M';document.querySelector('.top-actions>a').href='global-v3.html?lang='+(['ar','en','fr','de','es','tr'].includes(lang)?lang:'en');
- if($('productHome'))$('productHome').href='product.html?lang='+encodeURIComponent(lang);
- if($('productFeedback')){const labels={en:'Feedback',ar:'شاركنا رأيك',de:'Feedback',fr:'Donner un avis',es:'Enviar opinión',tr:'Geri bildirim',pt:'Enviar opinião',ru:'Обратная связь',zh:'反馈',ja:'フィードバック',hi:'प्रतिक्रिया',id:'Masukan'};$('productFeedback').textContent=labels[lang]||labels.en;$('productFeedback').href='product.html?lang='+encodeURIComponent(lang)+'#feedback';}
+ if($('productHome'))$('productHome').href=productPath(lang);
+ if($('productFeedback')){const labels={en:'Feedback',ar:'شاركنا رأيك',de:'Feedback',fr:'Donner un avis',es:'Enviar opinión',tr:'Geri bildirim',pt:'Enviar opinião',ru:'Обратная связь',zh:'反馈',ja:'フィードバック',hi:'प्रतिक्रिया',id:'Masukan'};$('productFeedback').textContent=labels[lang]||labels.en;$('productFeedback').href=productPath(lang)+'#feedback';}
  $('activeIcon').textContent=icon[tool];$('activeTitle').textContent=T[tool];$('input').placeholder=tool==='chat'?T.ask:T.input;$('output').placeholder=T.output;
  $('kind').textContent=lastKind?T[lastKind]+(lastLang?' · '+languageName(lastLang,lang):''):'';
  $('companion').setAttribute('aria-label',T.companionTitle);setCat(catState);updateControls();renderHistory();showStatus()
@@ -188,6 +190,16 @@ floating=setupFloatingCompanion({
   if(LANGS.includes(source))$('source').value=source;
   if(LANGS.includes(target))$('target').value=target;
   updateControls();
+ }
+ if(url.searchParams.get('starter')==='1'&&url.searchParams.get('handoff')!=='1'){
+  const sample=starterInput(requested,lang);
+  if(sample!==null&&!$('input').value.trim()){
+   changeEngine('local');$('source').value=lang;$('target').value=lang;
+   $('input').value=sample;$('consent').checked=false;$('imageConsent').checked=false;
+   updateCounter();updateControls();
+  }
+  url.searchParams.delete('starter');try{window.history.replaceState(null,'',url)}catch{}
+  return;
  }
  if(url.searchParams.get('handoff')!=='1')return;
  let draft=null;
