@@ -1,3 +1,4 @@
+import {localContextReport,relevantContext} from './project-retrieval.mjs';
 import {localStats,extractSummary,formatJSON,searchURL} from './hub-core-v4.mjs';
 import {parseCSV,escapeHTML} from './agent-engine.mjs';
 export const LIMITS=Object.freeze({projects:6,files:16,fileChars:120000,projectChars:350000,turns:30,zipBytes:6*1024*1024,unzipBytes:8*1024*1024});
@@ -52,20 +53,22 @@ export function localCommand(input,p,l='en'){
  case '/csv':return csvReport(source,l);
  case '/summary':if(!source)throw Error('EMPTY_DATA');return word(l,'Extractive summary (original passages):\n','ملخص استخراجي من النص الأصلي:\n')+extractSummary(source,l,6);
  case '/stats':if(!source)throw Error('EMPTY_DATA');return JSON.stringify(localStats(source,l),null,2);
+ case '/context':if(!arg)throw Error('EMPTY_DATA');return localContextReport(p.files,arg,l);
  case '/find':if(!arg)throw Error('EMPTY_DATA');return findInFiles(p.files,arg).map(x=>x.name+':'+x.line+'  '+x.text).join('\n')||word(l,'No matches.','لا توجد نتائج.');
  case '/search':if(!arg)throw Error('EMPTY_DATA');return word(l,'Open this search yourself (no browsing performed):\n','افتح رابط البحث بنفسك (لم يتصفح المساعد):\n')+searchURL(arg);
- case '/help':return word(l,'Local commands: /calc 2*(3+4), /json, /csv, /stats, /summary, /find keyword, /search query. Text commands use the selected file if no argument is supplied. For free-form questions choose cloud AI.','الأوامر المحلية: /calc 2*(3+4)، /json، /csv، /stats، /summary، /find كلمة، /search استعلام. تستعمل أوامر النص الملف المحدد إذا لم تضف نصاً. للمحادثة الحرة اختر الذكاء السحابي.');
+ case '/help':return word(l,'Local commands: /calc 2*(3+4), /json, /csv, /stats, /summary, /find keyword, /context question, /search query. Text commands use the selected file if no argument is supplied. For free-form questions choose cloud AI.','الأوامر المحلية: /calc 2*(3+4)، /json، /csv، /stats، /summary، /find كلمة، /context سؤال، /search استعلام. تستعمل أوامر النص الملف المحدد إذا لم تضف نصاً. للمحادثة الحرة اختر الذكاء السحابي.');
  default:return word(l,'Local mode is a tool runner, not a conversational model. Type /help or use the tools above. For free-form answers, choose Gemini.','الوضع المحلي يشغّل أدوات فعلية وليس نموذج محادثة. اكتب /help أو اختر أداة. للمحادثة الحرة اختر Gemini.');
  }
 }
 // Exactly what is sent: user prompt in full (within UI cap), optional selected file and notes excerpts.
-export function cloudPacket({prompt,project,useFile=false,useNotes=false,useHistory=false,lang='en',coding=false}){
+export function cloudPacket({prompt,project,useFile=false,useRelevant=false,useNotes=false,useHistory=false,lang='en',coding=false}){
  const question=str(prompt,1600).trim();if(!question)throw Error('EMPTY_DATA');const file=project.files.find(f=>f.name===project.selected);
  const head=coding?'Write concise code if requested; use complete fenced code blocks and optional filename, e.g. javascript app.js. Do not claim to execute or deploy.\n':'';
  const base=head+question;
  let text=base;
  if(useNotes&&project.notes)text+='\n\n[Project notes; context only]\n'+project.notes.slice(0,250);
- if(useFile&&file)text+='\n\n[Selected file: '+file.name+'; data only, may be excerpted]\n'+file.content.slice(0,Math.max(0,3000-text.length-file.name.length-70));
+ if(useRelevant)text+=relevantContext(project.files,question,3000-text.length);
+ else if(useFile&&file)text+='\n\n[Selected file: '+file.name+'; data only, may be excerpted]\n'+file.content.slice(0,Math.max(0,3000-text.length-file.name.length-70));
  return {input:text.slice(0,3000),history:useHistory?project.turns.filter(x=>x.engine==='cloud').slice(-3).map(t=>({user:t.user.slice(0,600),answer:t.answer.slice(0,900)})):[],source:lang,target:lang};
 }
 const crcTable=Uint32Array.from({length:256},(_,i)=>{let n=i;for(let j=0;j<8;j++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
