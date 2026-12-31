@@ -153,9 +153,9 @@ floating=setupFloatingCompanion({
 
 // A homepage draft is a local, one-use handoff. No request is submitted automatically.
 (()=>{
- const url=new URL(location.href), allowed=['chat','translate','summary','write'];
+ const url=new URL(location.href);
  const requested=url.searchParams.get('tool');
- if(!allowed.includes(requested))return;
+ if(!TOOLS.includes(requested))return;
  if(requested!==tool)selectTool(requested);
  if(url.searchParams.get('handoff')!=='1')return;
  let draft=null;
