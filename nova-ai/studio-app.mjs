@@ -1,4 +1,4 @@
-import {LIMITS,newProject,normalizeProject,putFile,renameFile,projectBackup,readBackup,findInFiles,codeArtifacts,localCommand,cloudPacket,makeZip,csvReport} from './studio-core.mjs';
+import {LIMITS,newProject,normalizeProject,putFile,renameFile,projectBackup,readBackup,findInFiles,codeArtifacts,localCommand,cloudPacket,makeZip,csvReport} from './studio-core.mjs?v=52.1';
 import {makeDocx,DOCX_TYPE} from './document-export.mjs';
 import {officeToText,staticHTMLPreview,markdownPreview} from './studio-docs.mjs';
 import {cloudStatus,cloudAccount,cloudGenerate,signIn,signOut} from './hub-cloud-v5.mjs';
