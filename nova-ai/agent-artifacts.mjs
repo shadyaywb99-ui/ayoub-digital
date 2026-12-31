@@ -1,5 +1,5 @@
 import {codeArtifacts,makeZip,LIMITS,validPath} from './studio-core.mjs';
-import {exportRun} from './agent-engine.mjs?v=54.1';
+import {exportRun} from './agent-engine.mjs?v=55.1';
 import {makeDocx} from './document-export.mjs';
 
 const extensions=new Set(['txt','md','csv','tsv','json','html','css','js','mjs','ts','jsx','tsx','py','sql','xml','yaml','yml','sh','java','c','cpp','go','rs']);
