@@ -74,3 +74,33 @@ html[dir=rtl] .nr-showcase-copy h2{letter-spacing:0;line-height:1.35}.nr-showcas
 .nova-ai-first .nr-tile-link{color:#253d72;background:#eef2ff;border-color:#d8e1f4}.nova-ai-first .nr-tile-link:hover{background:#dce7ff;border-color:#9cb7ec}
 .nova-ai-first .nr-film{background:#e8eefb;border-color:#d1dcee}.nova-ai-first #project-picker{border-color:#d6deed}.nova-ai-first #project-picker h2{color:#1a3055}.nova-ai-first #project-picker .nr-example{background:#edf2fc;border-color:#d8e2f5}
 .nova-ai-first .project-showcase .pitch h2{color:#203956}.nova-ai-first .project-showcase .showroom{background:linear-gradient(145deg,#e1e9fa,#f3f6fc);border-color:#d6e0ef}
+
+/* Floating assistant: lives on the company homepage, not on the OS desktop. */
+.nova-ai-first #nr-ai-panel{scroll-margin-block-start:18px}
+.nova-ai-first .nr-ai-dock{position:fixed;inset-inline-end:max(18px,env(safe-area-inset-right));inset-block-end:max(18px,env(safe-area-inset-bottom));z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:8px;isolation:isolate;width:max-content;max-width:calc(100vw - 28px);font-size:13px}
+html[dir=rtl] .nova-ai-first .nr-ai-dock{inset-inline-end:max(18px,env(safe-area-inset-left))}
+.nova-ai-first .nr-ai-dock>[hidden],.nova-ai-first .nr-ai-dock[hidden]{display:none!important}
+.nova-ai-first .nr-ai-dock button{font:inherit;cursor:pointer}
+.nova-ai-first #nr-ai-dock-toggle{display:flex;align-items:center;gap:8px;justify-content:center;min-height:56px;padding:8px 13px 8px 10px;background:linear-gradient(130deg,#17284e,#243964);border:1px solid #6b83b9;color:#f8fbff;border-radius:20px;box-shadow:0 6px 26px #1425443d}
+.nova-ai-first #nr-ai-dock-toggle:hover,.nova-ai-first #nr-ai-dock-toggle[aria-expanded=true]{background:#314b7b;border-color:#a6c8ff}
+.nova-ai-first .nr-dock-brand{font-size:12px;font-weight:850;letter-spacing:.065em;white-space:nowrap}
+.nova-ai-first .nr-dock-chevron{font-size:18px;line-height:1;transition:transform .18s;color:#b8d7ff}
+.nova-ai-first #nr-ai-dock-toggle[aria-expanded=true] .nr-dock-chevron{transform:rotate(180deg)}
+.nr-dock-cat{position:relative;display:block;flex:none;width:38px;height:32px;border-radius:37%;background:linear-gradient(145deg,#fff,#a9bbed);box-shadow:0 2px 6px #0005}
+.nr-dock-cat:before,.nr-dock-cat:after{content:"";position:absolute;top:-7px;width:13px;height:15px;background:#d7e2ff;clip-path:polygon(0 0,100% 100%,0 100%)}
+.nr-dock-cat:before{left:2px;transform:rotate(-12deg)}.nr-dock-cat:after{right:2px;transform:scaleX(-1) rotate(-12deg)}
+.nr-dock-cat i{position:absolute;inset:5px 4px 4px;background:#151e3c;border:1px solid #667fac;border-radius:36%}
+.nr-dock-cat b,.nr-dock-cat em{position:absolute;top:15px;width:5px;height:7px;border-radius:50%;background:#a2efff;box-shadow:0 0 5px #9ee5ff;animation:nr-cat-blink 5s infinite}
+.nr-dock-cat b{left:11px}.nr-dock-cat em{right:11px}
+.nova-ai-first .nr-ai-dock-menu{position:absolute;inset-inline-end:0;inset-block-end:calc(100% + 10px);width:min(360px,calc(100vw - 36px));max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain;background:linear-gradient(145deg,#19294e,#101b36);color:#eaf1ff;border:1px solid #657db2;border-radius:20px;padding:16px;box-shadow:0 10px 38px #09173566}
+.nr-dock-header{display:flex;align-items:center;justify-content:space-between;gap:10px}.nr-dock-header h2{color:#f3f6ff;font-size:19px;line-height:1.35;margin:0;text-wrap:pretty}
+.nova-ai-first #nr-ai-dock-close{display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;border-radius:10px;border:1px solid #5b709f;color:#eaf3ff;background:#26375c;font-size:24px;line-height:1}
+.nova-ai-first #nr-ai-dock-close:hover{background:#415b86}
+.nr-ai-dock-menu>p{font-size:12px;color:#b8c8e9;line-height:1.6;margin:6px 0 13px}
+.nr-dock-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.nova-ai-first .nr-dock-links a{display:flex;align-items:center;gap:7px;color:#e0eaff;min-height:44px;background:#25365a;border:1px solid #4d6595;border-radius:10px;padding:8px 9px;text-decoration:none;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.nova-ai-first .nr-dock-links a span{color:#b9daff;font-size:16px;flex-shrink:0}.nova-ai-first .nr-dock-links a:hover{background:#3a5486;color:white}
+.nova-ai-first .nr-dock-all{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:44px;padding:9px 12px;border-radius:10px;background:linear-gradient(115deg,#c1bdff,#a6e9ff);color:#152442;margin-top:12px;text-decoration:none;font-size:13px;font-weight:800}.nova-ai-first .nr-dock-all:hover{background:#def4ff}
+@media(max-width:600px){.nova-ai-first .nr-ai-dock{inset-block-end:max(12px,env(safe-area-inset-bottom));inset-inline-end:12px}.nova-ai-first #nr-ai-dock-toggle{min-height:50px;border-radius:17px;padding:8px 11px}.nova-ai-first .nr-ai-dock-menu{width:min(350px,calc(100vw - 24px));padding:12px;max-height:calc(100dvh - 85px)}.nova-ai-first .nr-dock-links a{min-height:44px}.nova-ai-first .nr-hero-copy .nr-hero-proof{margin-top:12px}.nova-ai-first .nr-ai-hero{gap:20px}.nova-ai-first .nr-ai-panel{min-width:0}}
+@media(prefers-reduced-motion:reduce){.nr-dock-cat b,.nr-dock-cat em{animation:none}.nr-dock-chevron{transition:none}}
+@media print{.nova-ai-first .nr-ai-dock{display:none!important}}
