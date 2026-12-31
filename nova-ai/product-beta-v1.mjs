@@ -1,4 +1,5 @@
 import {UI_LANGS} from './hub-i18n-v4.mjs';
+import {productURL} from './product-discovery-v1.mjs';
 const keys='nav early title intro shareTitle shareIntro shareLabel copyLink tool chooseTool chat translate write files study plan other rating chooseRating rating5 rating4 rating3 rating2 rating1 comment placeholder privacy prepare preview sendNote send copyFeedback copied manual draftReady invalid'.split(' ');
 const rows={
  en:['Feedback','Early access','Help shape NOVA ROW AI.','Try a tool, tell us how useful it was and suggest one improvement. Your feedback helps us prioritize what we build next.','Share the free pilot','Invite someone who would find it useful.','Product link','Copy link','What did you try?','Choose a tool','AI companion','Translation','Writing & email','Files & images','Study','Ideas & planning','Other / first visit','How useful was it?','Choose a rating','5 — Very useful','4 — Useful','3 — Okay','2 — Needs work','1 — Not useful yet','What worked, or what should improve? (optional)','Tell us in your own words…','Do not include passwords, personal information or confidential documents. Preparing feedback does not send it.','Prepare feedback email','Review your feedback','Your email app opens when you choose Send via email. You decide whether to send. You can also copy the draft.','Send via email','Copy feedback','Copied.','Select and copy the text manually.','Draft prepared. Nothing has been sent.','Choose a tool and rating.'],
@@ -9,7 +10,7 @@ export const betaLabels=locale=>Object.fromEntries(keys.map((k,i)=>[k,(rows[loca
 const topics=new Set(['chat','translate','write','files','study','plan','other']);
 const validRatings=new Set(['1','2','3','4','5']);
 const CONTACT='shadyaywb99@gmail.com';
-export function productShareURL(language){const lang=UI_LANGS.includes(language)?language:'en';return `https://shadyaywb99-ui.github.io/ayoub-digital/nova-ai/product.html?lang=${lang}`;}
+export function productShareURL(language){return productURL(UI_LANGS.includes(language)?language:'en');}
 export function feedbackDraft({tool,rating,comment='',language='en'}){
  const rank=String(rating);if(!topics.has(tool)||!validRatings.has(rank))return null;
  const lang=UI_LANGS.includes(language)?language:'en';const notes=String(comment).trim().slice(0,600);
