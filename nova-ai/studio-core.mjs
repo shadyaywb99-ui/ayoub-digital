@@ -73,9 +73,9 @@ export function crc32(bytes){let crc=0xffffffff;for(const b of bytes)crc=crcTabl
 function u16(v,o,n){v.setUint16(o,n,true)}function u32(v,o,n){v.setUint32(o,n,true)}
 function buf(n){const a=new Uint8Array(n);return [a,new DataView(a.buffer)]}
 function concat(parts){const out=new Uint8Array(parts.reduce((n,x)=>n+x.length,0));let pos=0;for(const a of parts){out.set(a,pos);pos+=a.length}return out}
-export function makeZip(files){
+export function makeZip(files,{office=false}={}){
  if(!Array.isArray(files)||files.length>LIMITS.files)throw Error('ZIP_LIMIT');const data=[],central=[];let offset=0,cdSize=0;const seen=new Set();
- for(const file of files){if(!validPath(file.name)||seen.has(file.name.toLowerCase())||typeof file.content!=='string')throw Error('INVALID_FILE');seen.add(file.name.toLowerCase());const name=te.encode(file.name),body=te.encode(file.content),crc=crc32(body);if(offset+body.length>LIMITS.zipBytes)throw Error('ZIP_LIMIT');
+ for(const file of files){if(!(validPath(file.name)||(office===true&&file.name==='_rels/.rels'))||seen.has(file.name.toLowerCase())||typeof file.content!=='string')throw Error('INVALID_FILE');seen.add(file.name.toLowerCase());const name=te.encode(file.name),body=te.encode(file.content),crc=crc32(body);if(offset+body.length>LIMITS.zipBytes)throw Error('ZIP_LIMIT');
  const [h,hv]=buf(30);u32(hv,0,0x04034b50);u16(hv,4,20);u16(hv,6,0x800);u16(hv,12,33);u32(hv,14,crc);u32(hv,18,body.length);u32(hv,22,body.length);u16(hv,26,name.length);
  const [c,cv]=buf(46);u32(cv,0,0x02014b50);u16(cv,4,20);u16(cv,6,20);u16(cv,8,0x800);u16(cv,14,33);u32(cv,16,crc);u32(cv,20,body.length);u32(cv,24,body.length);u16(cv,28,name.length);u32(cv,42,offset);data.push(h,name,body);central.push(c,name);offset+=h.length+name.length+body.length;cdSize+=c.length+name.length;
  }
