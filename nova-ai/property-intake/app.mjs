@@ -15,7 +15,7 @@ if(typeof document!=='undefined'){
  by('language').onclick=()=>{language=language==='ar'?'en':'ar';if(!record)reply=language;translate();};
  form.addEventListener('submit',e=>{e.preventDefault();record=organize(gather());edited.en=edited.ar=null;reply=language;renderRecord();renderDraft();});
  by('example').onclick=()=>{const example=language==='ar'?{purpose:'rent',type:'apartment',location:'دمشق، منطقة قريبة من النقل',budget:'800–1,200',currency:'USD / month',rooms:'غرفتا نوم',timeline:'شباط 2027',notes:'مصعد وموقف سيارة'}:{purpose:'rent',type:'apartment',location:'Damascus, near public transport',budget:'800–1,200',currency:'USD / month',rooms:'2 bedrooms',timeline:'February 2027',notes:'Elevator and parking'};for(const k of ALL)by(k).value=example[k];form.requestSubmit();};
- by('reset').onclick=()=>{form.reset();record=null;edited.en=edited.ar=null;draft.value='';by('results').hidden=true;by('empty').hidden=false;status('ready');};
+ by('reset').onclick=()=>{HTMLFormElement.prototype.reset.call(form);record=null;edited.en=edited.ar=null;draft.value='';by('results').hidden=true;by('empty').hidden=false;status('ready');};
  for(const l of ['en','ar'])by('reply-'+l).onclick=()=>{edited[reply]=draft.value;reply=l;renderDraft();};
  draft.addEventListener('input',()=>{edited[reply]=draft.value});
  by('copy').onclick=async()=>{try{await navigator.clipboard.writeText(draft.value);status('copied')}catch{draft.focus();draft.select();status('copyFailed')}};
