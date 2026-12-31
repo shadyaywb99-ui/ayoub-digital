@@ -1,7 +1,8 @@
-import {codeArtifacts,makeZip,LIMITS,validPath} from './studio-core.mjs';
-import {exportRun} from './agent-engine.mjs?v=55.1';
+import {codeArtifacts,makeZip,LIMITS,validPath} from './studio-core.mjs?v=56.1';
+import {exportRun} from './agent-engine.mjs?v=56.1';
 import {makeDocx} from './document-export.mjs';
 
+const binaryTypes=new Map([['xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],['pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation'],['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],['pdf','application/pdf']]);
 const extensions=new Set(['txt','md','csv','tsv','json','html','css','js','mjs','ts','jsx','tsx','py','sql','xml','yaml','yml','sh','java','c','cpp','go','rs']);
 // Export only existing output, never fetch or execute code, and never trust model-proposed paths.
 export function resultFiles(result){
@@ -10,13 +11,14 @@ export function resultFiles(result){
  if(value.file&&typeof value.file.content==='string'&&validPath(value.file.name)){
   const name=value.file.name.split('/').pop();if(extensions.has(name.split('.').pop().toLowerCase())&&value.file.content.length<=LIMITS.fileChars)items.push({name,content:value.file.content});
  }
+ if(value.file?.content instanceof Uint8Array&&validPath(value.file.name)){const name=value.file.name.split('/').pop(),ext=name.split('.').pop().toLowerCase();if(binaryTypes.get(ext)===value.file.type&&value.file.content.length<=LIMITS.zipBytes)items.push({name,content:value.file.content,type:value.file.type})}
  if(result.tool==='ai'&&typeof value.text==='string'){
   for(const item of codeArtifacts(value.text.slice(0,LIMITS.fileChars))){
    const name=item.name.split('/').pop(),ext=name.split('.').pop().toLowerCase();
    if(extensions.has(ext)&&item.content.length<=LIMITS.fileChars)items.push({name,content:item.content});
   }
  }
- return items.map((item,i)=>({name:'output-'+(i+1)+'-'+item.name,content:item.content}));
+ return items.map((item,i)=>({name:'output-'+(i+1)+'-'+item.name,content:item.content,type:item.type}));
 }
 export function archiveRun(run,lang='en'){
  if(!Array.isArray(run?.results)||run.results.length>5)throw Error('INVALID_RUN');
@@ -26,6 +28,6 @@ export function archiveRun(run,lang='en'){
   const name='step-'+(i+1)+'/'+file.name;if(!validPath(name))throw Error('INVALID_PATH');
   files.push({name,content:file.content});
  }
- return makeZip(files);
+ return makeZip(files,{binary:true});
 }
 export function wordRun(run,lang='en'){return makeDocx('NOVA ROW Agent',exportRun(run,lang),lang);}
