@@ -1,0 +1,37 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {localPlan,selectMode,codeReview,runPlan,generationPrompt} from './agent-engine.mjs';
+import {archiveRun,wordRun,resultFiles} from './agent-artifacts.mjs';
+import {readZip} from './studio-core.mjs';
+const source='// TODO: review\nconst x = 1;\nfetch("/data");\nconst password = "example";\n';
+test('Code review is a bounded local workflow; no code execution',async()=>{
+ assert.equal(selectMode('Review JavaScript code'),'coding');
+ assert.equal(selectMode('Apply for a programmer job'),'outreach');
+ assert.deepEqual(localPlan({goal:'Review JavaScript code',context:source}),['inspect','codecheck','checklist']);
+ const result=await runPlan(['codecheck'],{goal:'review',context:source,lang:'en'});
+ assert.equal(result[0].status,'done');
+ assert.equal(result[0].result.lines,5);
+ assert.equal(result[0].result.nonempty,4);
+ assert.deepEqual(result[0].result.matches.map(m=>m.lines),[[1],[3],[4]]);
+ assert.ok(!result[0].result.text.includes('example'));
+ assert.match(result[0].result.text,/no code was executed/);
+ assert.throws(()=>codeReview('  '),/EMPTY_DATA/);
+ assert.match(generationPrompt({goal:'review',mode:'coding'}),/Do not claim to execute/);
+});
+const run={goal:'Sample task',planSource:'localPlan',results:[
+ {tool:'json',status:'done',result:{text:'{"n":1}',file:{name:'data.json',content:'{"n":1}'}}},
+ {tool:'ai',status:'done',result:{text:'Example\n```javascript ../../bad.js\nreturn 42;\n```\n\n```python src/demo.py\nprint(7)\n```'}},
+ {tool:'website',status:'failed',result:{file:{name:'bad.html',content:'bad'}}}
+]};
+test('Bundle contains report and genuine downloadable artifacts, not failed outputs',async()=>{
+ const files=await readZip(archiveRun(run));
+ assert.deepEqual([...files.keys()],['report.md','step-1/output-1-data.json','step-2/output-1-artifact-1.js','step-2/output-2-demo.py']);
+ assert.equal(new TextDecoder().decode(files.get('step-2/output-1-artifact-1.js')),'return 42;');
+ assert.match(new TextDecoder().decode(files.get('report.md')),/Sample task/);
+ assert.equal(resultFiles({tool:'ai',status:'done',result:{text:'```js\nunfinished'}}).length,0);
+});
+test('Native Word report contains real results and status',async()=>{
+ const files=await readZip(wordRun(run,'ar'),n=>n==='word/document.xml');
+ const xml=new TextDecoder().decode(files.get('word/document.xml'));
+ assert.match(xml,/Sample task/);assert.match(xml,/w:bidi/);
+});
