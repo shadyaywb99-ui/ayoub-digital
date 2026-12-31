@@ -57,7 +57,7 @@ export function setupFloatingCompanion({getState,send,cancel,dictate,speak,openC
    actions.append(run,instant,mic,speakBtn,cloud,stop,back);doc.body.append(head,log,input,actions,msg);
    pipElements={win,cat,log,input,run,instant,cancel:stop,back,mic,speak:speakBtn,cloud,msg};
    const submit=async local=>{const value=input.value.trim();if(!value||getState().running)return;const success=await send(value,local);if(success&&!win.closed)input.value='';sync()};
-   run.addEventListener('click',()=>submit(false));instant.addEventListener('click',()=>submit(true));stop.addEventListener('click',cancel);mic.addEventListener('click',()=>dictate?.((text)=>{input.value=(input.value+' '+text).trim().slice(0,3000)}));speakBtn.addEventListener('click',()=>speak?.());cloud.addEventListener('click',()=>{win.close();window.focus();openCloud?.()});
+   run.addEventListener('click',()=>submit(false));instant.addEventListener('click',()=>submit(true));stop.addEventListener('click',cancel);mic.addEventListener('click',()=>dictate?.((text)=>{input.value=(input.value+' '+text).trim().slice(0,3000)}));speakBtn.addEventListener('click',()=>speak?.());cloud.addEventListener('click',()=>{const draft=input.value;if(openCloud?.(draft)!==false){win.close();window.focus()}});
    input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(getState().qwenReady)submit(false);else run.focus()}});
    back.addEventListener('click',()=>{win.close();window.focus();card.focus()});
    win.addEventListener('pagehide',()=>{pip=null;pipElements=null;showNotice('')},{once:true});showNotice('keepOpen');sync();input.focus();

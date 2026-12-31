@@ -1,0 +1,13 @@
+/* Responsive quality controls; colors match the company homepage. */
+.quality-cloud{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#f1f5fc;border:1px solid #d5e0f0;border-radius:14px;padding:13px 15px;margin:0 0 16px;color:#172b4e}
+.quality-cloud-info{min-width:0;flex:1 1 230px}.quality-cloud-info small{display:block;color:#4c6080;font-size:12px;font-weight:650}.quality-cloud-info strong{display:flex;align-items:center;gap:7px;font-size:15px;color:#172b4e;margin:3px 0}
+.quality-cloud-info strong:before{content:"";width:9px;height:9px;border-radius:50%;background:#7d8da8;flex:none}.quality-cloud[data-state=configured] .quality-cloud-info strong:before{background:#3159b7}.quality-cloud[data-state=offline] .quality-cloud-info strong:before{background:#b97825}
+.quality-cloud-info p{margin:0;color:#526178;font-size:12px;line-height:1.55}.quality-cloud-actions{display:flex;gap:7px;flex-wrap:wrap}
+.quality-cloud .quality-use{background:#3159b7;border:1px solid #3159b7;color:white;font-weight:700;border-radius:9px;padding:8px 11px;min-height:40px;cursor:pointer}.quality-cloud .quality-use:hover{background:#254898}
+.quality-cloud .quality-retry{background:#fff;border:1px solid #c5d3eb;color:#3159b7;border-radius:9px;padding:8px 11px;min-height:40px;cursor:pointer}.quality-cloud :is(button):disabled{opacity:.55;cursor:not-allowed}
+.quality-language{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;padding:0 0 5px}
+.quality-language label{display:grid;gap:4px;min-width:0;font-size:12px}.quality-language input{min-width:0;width:100%;margin:0}.quality-language button{white-space:normal;min-height:42px}
+.quality-language-count{grid-column:1/-1;font-size:11px;color:inherit;opacity:.8;margin:0}
+.quality-drop{font-size:12px;line-height:1.5;border:1px dashed #8298be;border-radius:10px;padding:9px 10px;margin:8px 0;color:inherit;opacity:.88}.editor.quality-dragging{outline:2px solid #7fa8f8;outline-offset:3px}
+#qualityQuotaRefresh{margin-block:8px}
+@media(max-width:600px){.quality-cloud{padding:10px 12px}.quality-cloud-actions{width:100%}.quality-cloud-actions button{flex:1 1 130px}.quality-language{grid-template-columns:minmax(0,1fr)}.quality-language-count{grid-column:1}.quality-language button{justify-self:start}}

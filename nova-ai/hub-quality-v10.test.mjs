@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {findLanguages,qualityLabels,cloudConnectionState} from './hub-quality-v10.mjs';
+import {readFileSync} from 'node:fs';
+const langs=['ar','en','de','fr','zh','zh-Hans','ja','hi','id'];
+assert.ok(findLanguages(langs,'العربية','ar',['en','de']).options.includes('ar'));
+assert.deepEqual(findLanguages(langs,'Deutsch','en',['ar','en']).options,['ar','en','de']);
+assert.ok(findLanguages(langs,'Japanese','ar',[]).options.includes('ja'));
+assert.deepEqual(findLanguages(langs,'zzxxx','ar',['ar','en']),{options:['ar','en'],matches:0});
+assert.equal(findLanguages(langs,'','en').matches,langs.length);
+for(const l of ['ar','en','fr','de','es','tr','pt','ru','zh','ja','hi','id']) assert.equal(Object.keys(qualityLabels(l)).length,20);
+assert.equal(cloudConnectionState({},false,false),'checking');
+assert.equal(cloudConnectionState({reachable:true,configured:true},false,true),'configured');
+assert.equal(cloudConnectionState({reachable:true,configured:false},false,true),'disabled');
+assert.equal(cloudConnectionState({reachable:false,configured:true},false,true),'offline');
+let h=readFileSync(new URL('./hub-v5.html',import.meta.url),'utf8');for(const id of ['qualityCloud','qualityCloudRetry','qualityCloudUse','qualityLanguage','qualitySwap','qualityDrop','qualityQuotaRefresh'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+console.log('PASS: native/display language lookup, selected-language retention, 12 interface locales, four truthful cloud states, unique UI controls.');
