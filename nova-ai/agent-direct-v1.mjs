@@ -1,0 +1,36 @@
+import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=64.1';
+
+// Explicit public-search requests take precedence over subject words such as
+// "website", "code" and "jobs", without treating file/project searches as web searches.
+const researchLead=/^(?:(?:please|can you|could you|would you|i want you to|لو سمحت|من فضلك|بدي منك|بدي ياك|رجاءً?)\s+)*(?:(?:search|research|look up|find|browse)\b|(?:ابحث(?:\s*لي)?|إبحث(?:\s*لي)?|دور(?:\s*لي)?|دوّر(?:\s*لي)?|فتش(?:\s*لي)?|فتّش(?:\s*لي)?|اعمل بحث))(?=[\s:،,-]|$)[\s:،,-]*(.*)$/iu;
+const modifiers=/^(?:(?:for me|for|online|the web|on the web|about|لي|عن|على|حول|بالإنترنت|بالانترنت|بالويب)(?=[\s:،,-]|$)[\s:،,-]*)+/iu;
+function target(goal){
+ const match=String(goal??'').trim().match(researchLead);
+ return match?match[1].replace(modifiers,'').trim():'';
+}
+export function publicQuery(goal){
+ const raw=String(goal??'').trim();
+ let q=target(raw)||raw;
+ if(/github|git hub|غيت هب|جيت هب/iu.test(q)){
+  q=q.replace(/^(?:(?:github|git hub)\s+)?(?:repositories|repository|repos|projects)\s+(?:for|about|of)\s+/iu,'').replace(/\s+(?:on|in|from)\s+(?:github|git hub)\s*$/iu,'').replace(/^(?:مستودعات|مشاريع)\s+(?:على\s+)?(?:github|git hub|غيت هب|جيت هب)\s+(?:عن|حول|لـ?)\s*/iu,'').trim()||q;
+ }
+ return q.slice(0,180);
+}
+export function explicitResearch(goal){return !!target(goal)}
+export function directTask(state,recipe=null){
+ if(recipe)return {mode:state.mode,plan:[...recipe.plan]};
+ const explicit=explicitResearch(state.goal);
+ const selected=state.mode==='auto'?selectMode(state.goal,state.context,'auto'):state.mode;
+ if(state.projectPatch||state.projectFiles?.length)return {mode:selected,plan:localPlan({...state,mode:selected})};
+ // Preserve concrete conversion and file requests in other modes. Public
+ // searches use actual retrieval, not just links, unless a file workflow was chosen.
+ if(explicit||(selected==='research'&&!requestedFiles(state.goal).length)){
+  return {mode:'research',plan:['public-research',...(state.cloud?['ai']:[])]};
+ }
+ // General conversation and new code questions need generation, not checklists.
+ if(!state.cloud&&selected==='general'&&!requestedFiles(state.goal).length&&!/\b(?:plan|checklist|organize|organise)\b|خطة|خطط|قائمة مهام|نظّم|نظم|رتّب|رتب/iu.test(state.goal))return {mode:selected,plan:[],needsCloud:true};
+ if(state.cloud&&!requestedFiles(state.goal).length&&
+   (selected==='general'||(!state.context?.trim()&&['analyze','coding','website'].includes(selected))))
+  return {mode:selected,plan:['ai']};
+ return {mode:selected,plan:localPlan({...state,mode:selected})};
+}
