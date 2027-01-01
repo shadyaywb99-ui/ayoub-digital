@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {localPlan,selectMode,codeReview,runPlan,generationPrompt} from './agent-engine.mjs';
-import {archiveRun,wordRun,resultFiles} from './agent-artifacts.mjs';
+import {archiveRun,wordRun,resultFiles,projectOutputFiles} from './agent-artifacts.mjs';
 import {readZip} from './studio-core.mjs';
 const source='// TODO: review\nconst x = 1;\nfetch("/data");\nconst password = "example";\n';
 test('Code review is a bounded local workflow; no code execution',async()=>{
@@ -41,4 +41,10 @@ test('failed JavaScript execution evidence is included in ZIP without fake succe
  const files=await readZip(archiveRun({goal:'suite',planSource:'localPlan',results:[{tool:'js-run',status:'failed',result:{executionReport:report,text:'failed',file:{name:'unverified.txt',content:'not an output'}}}]}));
  assert.deepEqual([...files.keys()],['report.md','step-1/output-1-nova-execution-results.json']);
  assert.equal(JSON.parse(new TextDecoder().decode(files.get('step-1/output-1-nova-execution-results.json'))).reportedTests.failed,1);
+});
+
+test('project output candidates retain a generated code family and actual failed-run evidence',()=>{
+ const files=projectOutputFiles([{tool:'ai',status:'done',result:{text:'\u0060\u0060\u0060js src/math.js\nexports.sum=(a,b)=>a+b;\n\u0060\u0060\u0060\n\u0060\u0060\u0060js tests/math.test.js\nrequire("../src/math");\n\u0060\u0060\u0060'}},{tool:'js-run',status:'failed',result:{executionReport:{name:'nova-execution-results.json',type:'application/json',content:'{"status":"failed"}'},file:{name:'bad.txt',content:'not a report'}}},{tool:'xlsx',status:'done',result:{file:{name:'data.xlsx',content:new Uint8Array([0])}}}]);
+ assert.deepEqual(files.map(f=>f.name),['step-1/src/math.js','step-1/tests/math.test.js','step-2/nova-execution-results.json']);
+ assert.equal(files[1].content,'require("../src/math");');
 });
