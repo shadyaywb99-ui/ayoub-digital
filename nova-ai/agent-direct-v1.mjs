@@ -1,4 +1,4 @@
-import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=67.1';
+import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=68.1';
 
 // Explicit public-search requests take precedence over subject words such as
 // "website", "code" and "jobs", without treating file/project searches as web searches.
@@ -14,6 +14,7 @@ export function publicQuery(goal){
  if(/github|git hub|غيت هب|جيت هب/iu.test(q)){
   q=q.replace(/^(?:(?:github|git hub)\s+)?(?:repositories|repository|repos|projects)\s+(?:for|about|of)\s+/iu,'').replace(/\s+(?:on|in|from)\s+(?:github|git hub)\s*$/iu,'').replace(/^(?:مستودعات|مشاريع)\s+(?:على\s+)?(?:github|git hub|غيت هب|جيت هب)\s+(?:عن|حول|لـ?)\s*/iu,'').trim()||q;
  }
+ q=q.replace(/^(?:stack\s*overflow|ستاك أوفر فلو|ستاك اوفر فلو)\s+(?:for|about|عن|حول)\s+/iu,'').trim()||q;
  return q.slice(0,180);
 }
 export function explicitResearch(goal){return !!target(goal)}
