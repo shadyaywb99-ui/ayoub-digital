@@ -1,5 +1,7 @@
+import {publicReadInput} from './agent-public-reader-v1.mjs?v=71.1';
+import {wantsChart} from './agent-chart-v1.mjs?v=71.1';
 import {researchOutputFormats,searchTopic} from './agent-research-delivery-v1.mjs?v=69.1';
-import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=70.1';
+import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=71.1';
 
 // Explicit public-search requests take precedence over subject words such as
 // "website", "code" and "jobs", without treating file/project searches as web searches.
@@ -10,6 +12,7 @@ function target(goal){
  return match?match[1].replace(modifiers,'').trim():'';
 }
 export function publicQuery(goal){
+ const read=publicReadInput(goal);if(read)return read;
  const raw=searchTopic(goal);
  let q=target(raw)||raw;
  if(/github|git hub|غيت هب|جيت هب/iu.test(q)){
@@ -26,6 +29,8 @@ export function directTask(state,recipe=null){
  const reviseCode=/^(?:edit|rewrite|modify|improve|fix|revise|عدّل|عدل|غيّر|غير|حسّن|حسن|صلّح|صلح|طوّر|طور|أعد كتابة|اعد كتابة)(?=[\s:،,-]|$)/iu.test(String(state.goal).trim())&&selected==='coding';
  const semantic=/^(?:(?:please|بدي منك|بدي ياك|لو سمحت)\s+)*(?:explain|teach|tell me|what is|what are|how (?:do|can|does|to)|why|help me|write (?:an? )?(?:email|message|story|proposal)|draft (?:an? )?(?:email|message|proposal)|اشرح(?:\s*لي)?|فسر(?:\s*لي)?|فهمني|علمني|شو|كيف|ليش|لماذا|ما هو|ما هي|ساعدني|اكتب\s*(?:لي)?\s*(?:رسالة|إيميل|ايميل|قصة|عرض|رد))(?=[\s:،,-]|$)/iu.test(String(state.goal).trim());
  if(state.projectPatch||state.projectFiles?.length)return {mode:selected,plan:localPlan({...state,mode:selected})};
+ if(publicReadInput(state.goal))return {mode:'research',plan:['public-read',...(state.cloud?['ai']:[])]};
+ if(!explicit&&wantsChart(state.goal))return {mode:'data',plan:['chart']};
  // Preserve concrete conversion and file requests in other modes. Public
  // searches use actual retrieval, not just links, unless a file workflow was chosen.
  if(explicit||(!semantic&&selected==='research'&&!requestedFiles(state.goal).length)){
