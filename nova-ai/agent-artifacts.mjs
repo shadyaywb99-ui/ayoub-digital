@@ -1,13 +1,20 @@
 import {codeArtifacts,makeZip,LIMITS,validPath} from './studio-core.mjs?v=56.1';
-import {exportRun} from './agent-engine.mjs?v=56.1';
+import {exportRun} from './agent-engine.mjs?v=61.1';
 import {makeDocx} from './document-export.mjs';
 
 const binaryTypes=new Map([['xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],['pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation'],['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],['pdf','application/pdf']]);
 const extensions=new Set(['txt','md','csv','tsv','json','html','css','js','mjs','ts','jsx','tsx','py','sql','xml','yaml','yml','sh','java','c','cpp','go','rs']);
 // Export only existing output, never fetch or execute code, and never trust model-proposed paths.
 export function resultFiles(result){
- if(result?.status!=='done'||!result.result)return [];
+ if(!result?.result)return [];
  const value=result.result,items=[];
+ // A failed JavaScript run has useful evidence even if it has no successful
+ // output. Preserve only the explicitly typed, bounded report, not arbitrary
+ // failed artifacts.
+ const report=value.executionReport;
+ if(result.tool==='js-run'&&['done','failed','cancelled'].includes(result.status)&&report?.name==='nova-execution-results.json'&&report.type==='application/json'&&typeof report.content==='string'&&report.content.length<=LIMITS.fileChars)items.push({name:report.name,content:report.content,type:report.type});
+ if(result.status!=='done')return items.map((item,i)=>({name:'output-'+(i+1)+'-'+item.name,content:item.content,type:item.type}));
+
  if(value.file&&typeof value.file.content==='string'&&validPath(value.file.name)){
   const name=value.file.name.split('/').pop();if(extensions.has(name.split('.').pop().toLowerCase())&&value.file.content.length<=LIMITS.fileChars)items.push({name,content:value.file.content});
  }
