@@ -1,6 +1,6 @@
 import {projectPatchRequest,parseProjectPatch} from './agent-project-edit-v1.mjs?v=59.1';
 import {projectLookup,projectAudit,compareProjectFiles} from './agent-project-v1.mjs?v=58.1';
-import {searchProvider,evidenceText,researchProviders,providerName,researchEvidence} from './research-core.mjs?v=67.1';
+import {searchProvider,evidenceText,researchProviders,providerName,researchEvidence} from './research-core.mjs?v=68.1';
 import {makeWorkbook,makeDeck,makeDocument} from './agent-office-v1.mjs?v=56.1';
 import {makeRasterPdf} from './agent-pdf-v1.mjs?v=56.1';
 import {tableStatistics,formatExecution} from './agent-skills-v2.mjs?v=61.1';
@@ -219,7 +219,7 @@ export async function executeTool(tool,state,{generate,signal,runJavaScript,rese
    return {text,links:[{label:tr(lang,'Open manual search','بحث يدوي'),url:fallback.href}],research:true,executionFailed:true};
   }
   const details=providers.map((p,i)=>providerName(p)+': '+(found[i].status==='fulfilled'?String(found[i].value.length):tr(lang,'unavailable','غير متاح'))).join(' · ');
-  const notice=providers.includes('jobs')?tr(lang,'Public European job feed; filtered on this device. Remote does not imply worldwide eligibility. Confirm the posting and application terms.','قائمة وظائف أوروبية عامة، جرى ترشيحها على جهازك. العمل عن بعد لا يعني القبول من كل الدول. تحقق من الإعلان وشروط التقديم.') : providers.includes('stack')?tr(lang,'Public programming question index; question titles/tags only, not verified solutions.','فهرس أسئلة برمجية عامة: العناوين والوسوم، وليست حلولاً متحققة.') : '';
+  const notice=providers.includes('jobs')?tr(lang,'European job feed plus community hiring posts. Arbeitnow is filtered locally; Hacker News uses search terms inferred from the approved query. Remote does not imply worldwide eligibility. Confirm the posting and application terms.','قائمة وظائف أوروبية عامة وإعلانات مجتمعية. ترشيح Arbeitnow محلي؛ بحث Hacker News يستخدم كلمات مستنتجة من الاستعلام الموافق عليه. تحقق من الإعلان والبلدان المسموحة وشروط التقديم.') : providers.includes('stack')?tr(lang,'Public programming question index; question titles/tags only, not verified solutions.','فهرس أسئلة برمجية عامة: العناوين والوسوم، وليست حلولاً متحققة.') : '';
   const content=(notice?notice+'\n':'')+evidenceText(sources,lang)+(sources.length?'':'\n'+tr(lang,'No matching records were retrieved. Try more specific search terms or a different source.','لم تُسترجع نتائج مطابقة. جرّب كلمات بحث أدق أو مصدراً آخر.'));
   const text=details+'\n'+content;
   return {text,file:{name:'nova-public-sources.md',type:'text/markdown',content:text},links:sources.map(r=>({label:r.title,url:r.url})),sources,research:true};

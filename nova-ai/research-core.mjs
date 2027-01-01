@@ -5,11 +5,11 @@ const plain=(s,n)=>clean(typeof s==='string'?s.replace(/<[^>]*>/g,' ').replace(/
 export function researchProviders(goal){
  const g=String(goal);
  if(/(?:github|git hub|غيت هب|جيت هب|مستودعات|repositories|repository|\brepos\b)/iu.test(g))return ['github'];
- if(/(?:\bjobs?\b|\bvacanc(?:y|ies)\b|\bjob openings\b|وظائف|وظيفة|وظيفه|فرص عمل|فرصة عمل|شغل عن بعد|عمل عن بعد|عمل اونلاين|عمل أونلاين)/iu.test(g))return ['jobs'];
+ if(/(?:\bjobs?\b|\bvacanc(?:y|ies)\b|\bjob openings\b|وظائف|وظيفة|وظيفه|فرص عمل|فرصة عمل|شغل عن بعد|عمل عن بعد|عمل اونلاين|عمل أونلاين)/iu.test(g))return ['jobs','hiring'];
  if(/(?:stack\s*overflow|ستاك أوفر فلو|ستاك اوفر فلو|\b(?:error|exception|bug|debug|troubleshoot)\b|خطأ برمجي|مشكلة برمجية|حل خطأ)/iu.test(g))return ['stack'];
  return ['wiki','crossref'];
 }
-export const providerName=p=>({wiki:'Wikipedia',crossref:'Crossref',github:'GitHub',jobs:'Arbeitnow',stack:'Stack Overflow'})[p]||p;
+export const providerName=p=>({wiki:'Wikipedia',crossref:'Crossref',github:'GitHub',jobs:'Arbeitnow',hiring:'Hacker News (Who is hiring?)',stack:'Stack Overflow'})[p]||p;
 
 function jobTerms(query){
  let g=String(query??'').toLowerCase().normalize('NFKC');
@@ -43,11 +43,36 @@ export function queryURL(provider,query,lang='en'){
  if(provider==='wiki'){if(!Object.hasOwn(WIKI_LANGS,lang))throw Error('INVALID_LANGUAGE');const url=new URL('https://'+lang+'.wikipedia.org/w/api.php');url.search=new URLSearchParams({action:'query',list:'search',srsearch:q,srnamespace:'0',srlimit:'8',srprop:'timestamp|snippet',format:'json',formatversion:'2',origin:'*'});return url.href}
  if(provider==='github'){const url=new URL('https://api.github.com/search/repositories');url.search=new URLSearchParams({q:q+' is:public',per_page:'8'});return url.href}
  if(provider==='jobs')return 'https://www.arbeitnow.com/api/job-board-api';
+ if(provider==='hiring'){const url=new URL('https://hn.algolia.com/api/v1/search_by_date');url.search=new URLSearchParams({query:'Ask HN: Who is hiring?',tags:'story,author_whoishiring',hitsPerPage:'5'});return url.href}
  if(provider==='stack'){const url=new URL('https://api.stackexchange.com/2.3/search/advanced');url.search=new URLSearchParams({site:'stackoverflow',q,sort:'relevance',order:'desc',pagesize:'8'});return url.href}
  if(provider==='crossref'){const url=new URL('https://api.crossref.org/works');url.search=new URLSearchParams({'query.bibliographic':q,rows:'8',select:'DOI,title,author,published,container-title,type,publisher,abstract'});return url.href}
  throw Error('INVALID_PROVIDER');
 }
+// The fixed community thread is found first, then its public comments are searched.
+export function hiringThread(data){
+ if(!Array.isArray(data?.hits))throw Error('INVALID_RESPONSE');
+ const hit=data.hits.find(x=>/^Ask HN: Who is hiring\?/i.test(String(x?.title||''))&&/^\d+$/.test(String(x?.objectID))&&x.author==='whoishiring');
+ if(!hit)return null;return String(hit.objectID);
+}
+export function hiringSearchURL(query,thread){
+ if(!/^\d+$/.test(String(thread)))throw Error('INVALID_THREAD');
+ const {remote,words}=jobTerms(query);
+ const keywords=[...(remote?['remote']:[]),...words.filter(w=>/^[a-z0-9][a-z0-9+#.-]*$/i.test(w)).slice(0,2)].join(' ');
+ if(!keywords&&words.length)throw Error('UNSUPPORTED_QUERY');
+ const url=new URL('https://hn.algolia.com/api/v1/search');url.search=new URLSearchParams({query:keywords,tags:'comment,story_'+thread,hitsPerPage:'12'});return url.href;
+}
 export function normalizeResults(provider,data,lang='en',query=''){
+ if(provider==='hiring'){
+  if(!Array.isArray(data?.hits))throw Error('INVALID_RESPONSE');const out=[],seen=new Set(),{remote}=jobTerms(query);
+  for(const x of data.hits.slice(0,12)){
+   const id=String(x?.objectID||''),body=plain(x?.comment_text,1800).replace(/[\w.+%-]+@[\w.-]+\.[a-z]{2,}/ig,'[email]');
+   if(!/^\d+$/.test(id)||seen.has(id)||body.length<25||remote&&!/\bremote\b/i.test(body))continue;
+   seen.add(id);const title=body.split(/\s*\|\s*/).slice(0,2).join(' · ').slice(0,145);const date=clean(x?.created_at,10);
+   out.push({provider:'hiring',id,title,url:'https://news.ycombinator.com/item?id='+id,detail:date+' · '+(lang==='ar'?'إعلان مجتمعي غير متحقق':'Unverified community posting'),type:'community hiring post',authors:[],year:'',excerpt:body.slice(0,320)});
+   if(out.length>=8)break;
+  }return out;
+ }
+
  if(provider==='jobs')return normalizedJobs(data,query,lang);
  if(provider==='stack'){if(!Array.isArray(data?.items))throw Error('INVALID_RESPONSE');const seen=new Set(),out=[];for(const x of data.items.slice(0,8)){const id=x?.question_id,title=plain(x?.title,220);if(!Number.isSafeInteger(id)||id<1||!title||seen.has(id))continue;seen.add(id);const tags=Array.isArray(x.tags)?x.tags.slice(0,8).map(t=>plain(t,40)).filter(Boolean).join(' · '):'';const count=Number.isSafeInteger(x.answer_count)&&x.answer_count>=0?x.answer_count:0;out.push({provider:'stack',id:String(id),title,url:'https://stackoverflow.com/questions/'+id,detail:count+' '+(lang==='ar'?'إجابات':'answers')+(x.is_answered===true?' · '+(lang==='ar'?'تمت الإجابة':'answered'):''),type:'public question',authors:[],year:'',excerpt:tags})}return out}
  if(provider==='wiki'){if(!Object.hasOwn(WIKI_LANGS,lang)||!Array.isArray(data?.query?.search))throw Error('INVALID_RESPONSE');return data.query.search.slice(0,8).filter(x=>Number.isSafeInteger(x?.pageid)&&x.pageid>0&&clean(x.title,200)).map(x=>({provider:'wiki',id:String(x.pageid),title:clean(x.title,200),url:'https://'+lang+'.wikipedia.org/?curid='+x.pageid,detail:clean(x.timestamp,10),type:'encyclopedia',authors:[],year:'',excerpt:plain(x.snippet,320)}));}
@@ -58,8 +83,10 @@ export function normalizeResults(provider,data,lang='en',query=''){
 async function boundedJSON(response){if(!response.ok)throw Error('HTTP_'+response.status);if(!response.body)throw Error('EMPTY_RESPONSE');const reader=response.body.getReader(),pieces=[];let bytes=0;try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>1200000)throw Error('RESPONSE_LIMIT');pieces.push(value)}}finally{await reader.cancel().catch(()=>{})}const all=new Uint8Array(bytes);let pos=0;for(const p of pieces){all.set(p,pos);pos+=p.length}return JSON.parse(new TextDecoder().decode(all))}
 export async function searchProvider(provider,query,lang,{signal,fetcher=fetch}={}){
  const timeout=AbortSignal.timeout(15000),combined=signal?AbortSignal.any([signal,timeout]):timeout;
- const r=await fetcher(queryURL(provider,query,lang),{signal:combined,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{Accept:'application/json'},cache:'no-store'});
- return normalizeResults(provider,await boundedJSON(r),lang,query);
+ const get=async url=>boundedJSON(await fetcher(url,{signal:combined,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{Accept:'application/json'},cache:'no-store'}));
+ const data=await get(queryURL(provider,query,lang));
+ if(provider==='hiring'){const thread=hiringThread(data);if(!thread)return [];return normalizeResults(provider,await get(hiringSearchURL(query,thread)),lang,query)}
+ return normalizeResults(provider,data,lang,query);
 }
 export function evidenceText(results,lang='en'){return (lang==='ar'?'بيانات مصادر ومقتطفات أو أوصاف من واجهات عامة، وليست قراءة للنص الكامل. تحقق من المادة الأصلية قبل الاستشهاد أو اتخاذ قرار.':'Retrieved source metadata and available snippets/descriptions, not full-text reading. Verify the original material before citing or acting.')+'\n\n'+results.map((r,i)=>'['+(i+1)+'] '+r.title+'\n'+[r.authors?.join(', '),r.year,r.detail,r.type].filter(Boolean).join(' · ')+(r.excerpt?'\n'+r.excerpt:'')+'\n'+r.url).join('\n\n')}
 

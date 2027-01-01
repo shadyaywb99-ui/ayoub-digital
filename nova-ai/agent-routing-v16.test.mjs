@@ -14,7 +14,7 @@ test('Arabic dialect commands and naturally phrased technical questions are rout
  assert.equal(publicQuery('ابحث في الإنترنت عن الطاقة الشمسية'),'الطاقة الشمسية');
 });
 test('job requests select a job index, and debugging requests select programming questions',()=>{
- for(const goal of ['ابحثلي عن فرص عمل برمجة','Find remote React developer jobs'])assert.deepEqual(researchProviders(goal),['jobs']);
+ for(const goal of ['ابحثلي عن فرص عمل برمجة','Find remote React developer jobs'])assert.deepEqual(researchProviders(goal),['jobs','hiring']);
  assert.deepEqual(researchProviders('Search for React error useEffect'),['stack']);
  assert.deepEqual(researchProviders('Search GitHub repos for Python'),['github']);
 });
@@ -44,11 +44,11 @@ test('programming question links are safe and never pretend to contain verified 
 });
 test('approved jobs search executes only the selected source and displays scope and empty state',async()=>{
  let calls=0;
- const provider=async(p,q)=>{calls++;assert.equal(p,'jobs');assert.equal(q,'remote React jobs');return []};
+ const provider=async(p,q)=>{calls++;assert(['jobs','hiring'].includes(p));assert.equal(q,'remote React jobs');return []};
  const state={goal:'Find React jobs',researchQuery:'remote React jobs',lang:'en'};
  let r=await runPlan(['public-research'],state,{researchProvider:provider});assert.equal(calls,0);
  r=await runPlan(['public-research'],{...state,researchApproved:true},{researchProvider:provider});
- assert.equal(calls,1);assert.match(r[0].result.text,/No matching records/);assert.match(r[0].result.text,/Remote does not imply worldwide eligibility/);
+ assert.equal(calls,2);assert.match(r[0].result.text,/No matching records/);assert.match(r[0].result.text,/Remote does not imply worldwide eligibility/);
 });
 test('specific index hosts are allowlisted without a wildcard and cloud consent action is explicit',()=>{
  const html=readFileSync(new URL('./agent.html',import.meta.url),'utf8');const csp=html.match(/connect-src ([^;]+);/)[1];
@@ -67,4 +67,9 @@ test('image payload is bounded JPEG with no filename or metadata in envelope',as
  });
  assert.deepEqual(calls,[1024,768]);assert.deepEqual(Object.keys(r).sort(),['data','mime']);assert.equal(r.mime,'image/jpeg');assert.match(r.data,/^\/9j\//);
  await assert.rejects(cloudImagePayload({},async()=>({bytes:new Uint8Array(100),type:'image/jpeg'})),/INVALID_IMAGE/);
+});
+
+test('Hacker News fallback finds official hiring thread and searches only its public comments',async()=>{
+ const calls=[];const rows=await searchProvider('hiring','فرص عمل برمجة عن بعد','en',{fetcher:async(url)=>{calls.push(new URL(url));return new Response(JSON.stringify(calls.length===1?{hits:[{title:'Ask HN: Who is hiring? (January)',author:'whoishiring',objectID:'681'}]}:{hits:[{objectID:'900',comment_text:'<p>Software developer | Remote | Company hiring for web development. contact@sample.com</p>',created_at:'2027-01-01'}]}))}});
+ assert.equal(calls.length,2);assert.equal(calls[0].searchParams.get('tags'),'story,author_whoishiring');assert.equal(calls[1].searchParams.get('tags'),'comment,story_681');assert.match(calls[1].searchParams.get('query'),/remote software developer/);assert.equal(rows[0].url,'https://news.ycombinator.com/item?id=900');assert(!rows[0].excerpt.includes('contact@sample.com'));
 });
