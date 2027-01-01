@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {projectRunEntries,prepareProjectRun} from './agent-project-run-v1.mjs';
+import {projectRunEntries,prepareProjectRun,projectTestEntries,prepareProjectSuite,MAX_SUITE_ENTRIES} from './agent-project-run-v1.mjs';
 import {workerSource,LAB_LIMITS} from './code-worker-core.mjs';
 import {localPlan,runPlan} from './agent-engine.mjs';
 const token='00112233445566778899aabbccddeeff';
@@ -69,4 +69,30 @@ test('preparation does not execute attached code and handles unicode path safely
  const path='test\u2028name.js',files=[f(path,'test("unicode",()=>assert.ok(__filename.includes("\\u2028")));')];
  assert.equal((await run(prepareProjectRun(files,path).source)).at(-1).passed,1);
  assert.doesNotThrow(()=>prepareProjectRun([f('main.js','throw Error("not executed")')],'main.js'));
+});
+
+test('suite recognizes conventional test entries and executes multiple real test files',async()=>{
+ const files=[f('src/counter.js','let n=0;exports.next=()=>++n;'),f('tests/first.js','const {next}=require("../src/counter");test("starts fresh",()=>assert.equal(next(),1));'),f('second.spec.cjs','const {next}=require("./src/counter");test("fresh cache",async()=>assert.equal(next(),1));'),f('notes.md','not executable')];
+ assert.deepEqual(projectTestEntries(files),['tests/first.js','second.spec.cjs']);
+ const snapshot=JSON.stringify(files),bundle=prepareProjectSuite(files),messages=await run(bundle.source);
+ assert.equal(JSON.stringify(files),snapshot);
+ assert.deepEqual(bundle.entries,['tests/first.js','second.spec.cjs']);
+ assert.equal(messages.at(-1).passed,2);assert.equal(messages.at(-1).failed,0);
+ assert.ok(messages.some(x=>x.kind==='pass'&&x.text.includes('tests/first.js :: starts fresh')));
+ assert.ok(messages.some(x=>x.kind==='pass'&&x.text.includes('second.spec.cjs :: fresh cache')));
+ assert.deepEqual(JSON.parse(messages.find(x=>x.kind==='result').text).loaded,bundle.entries);
+});
+test('suite retains assertion failure, missing modules and empty entries while continuing',async()=>{
+ const files=[f('bad.test.js','test("wrong",()=>assert.equal(1,2));'),f('missing.test.js','require("./missing");'),f('empty.test.js','module.exports=1;'),f('good.test.js','test("ok",()=>assert.equal(9,9));')];
+ const events=await run(prepareProjectSuite(files).source),last=events.at(-1);
+ assert.equal(last.passed,1);assert.equal(last.failed,3);assert.ok(!last.error);
+ for(const label of ['bad.test.js :: wrong','missing.test.js :: entry loading failed','empty.test.js :: no tests registered'])assert.ok(events.some(e=>e.kind==='fail'&&e.text.includes(label)));
+ assert.ok(events.some(e=>e.kind==='pass'&&e.text.includes('good.test.js :: ok')));
+});
+test('suite keeps existing worker caps and rejects oversized and missing test sets',async()=>{
+ assert.throws(()=>prepareProjectSuite([f('src/x.js','')]),/PROJECT_SUITE_EMPTY/);
+ assert.throws(()=>prepareProjectSuite(Array.from({length:MAX_SUITE_ENTRIES+1},(_,i)=>f('tests/'+i+'.js',''))),/PROJECT_SUITE_LIMIT/);
+ assert.throws(()=>prepareProjectSuite([f('tests/x.js',' '.repeat(LAB_LIMITS.code))]),/PROJECT_RUN_LIMIT/);
+ const messages=await run(prepareProjectSuite([f('tests/a.js','for(let i=0;i<31;i++)test("x"+i,()=>assert.ok(true))')]).source);
+ assert.equal(messages.at(-1).error,true);
 });
