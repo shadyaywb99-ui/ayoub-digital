@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareProjectTransaction,prepareLiteralReplace,applyProjectTransaction,undoProjectTransaction,describeProjectTransaction,projectPatchRequest,parseProjectPatch,validateProjectText,exportProjectZip} from './agent-project-edit-v1.mjs';
+import {prepareProjectTransaction,prepareProjectImport,prepareLiteralReplace,applyProjectTransaction,undoProjectTransaction,describeProjectTransaction,projectPatchRequest,parseProjectPatch,validateProjectText,exportProjectZip} from './agent-project-edit-v1.mjs';
 import {readProjectArchive} from './agent-project-v1.mjs';
 import {localPlan,runPlan} from './agent-engine.mjs';
 const a={name:'src/app.js',content:'const answer = 1;\nconsole.log(answer);'},b={name:'src/util.js',content:'export const answer = 1;\n// شرح'};
@@ -63,4 +63,23 @@ test('validate JSON and export changed working files as real ZIP',async()=>{
  const result=validateProjectText([...tx.next,{name:'ok.json',content:'{"ok":true}'},{name:'bad.json',content:'{'}],'ar');
  assert.equal(result.checked,2);assert.deepEqual(result.invalid,['bad.json']);
  assert.deepEqual(await readProjectArchive(exportProjectZip(tx.next)),tx.next);
+});
+
+test('reviewed generated output import keeps relative paths, exact long content, original files and undo',()=>{
+ const base=[a,{name:'generated/run-1/old.txt',content:'unchanged'}],before=JSON.stringify(base);
+ const artifacts=[{name:'step-1/src/math.js',content:'exports.sum=(a,b)=>a+b;'}, {name:'step-1/tests/math.test.js',content:'const m=require("../src/math");test("sum",()=>assert.equal(m.sum(1,2),3));'},{name:'step-1/report.md',content:'x'.repeat(12000)}];
+ const tx=prepareProjectImport(base,artifacts);assert.equal(tx.kind,'import');
+ assert.deepEqual(tx.added,artifacts.map(f=>'generated/run-2/'+f.name));assert.equal(JSON.stringify(base),before);
+ assert.match(describeProjectTransaction(tx,'en'),/preview shortened/);assert.ok(describeProjectTransaction(tx,'en').length<3000);
+ const applied=applyProjectTransaction(base,tx);assert.deepEqual(applied.next.slice(0,base.length),base);
+ assert.equal(applied.next.at(-1).content,artifacts.at(-1).content);
+ assert.deepEqual(undoProjectTransaction(applied.next,applied),base);
+ assert.throws(()=>applyProjectTransaction([...base,{name:'new.txt',content:''}],tx),/PATCH_STALE/);
+});
+test('artifact import rejects unsafe paths, duplicates and total capacity atomically, without weakening patch limits',()=>{
+ const base=[a];
+ for(const artifacts of [[{name:'../escape.js',content:''}],[{name:'secrets.json',content:''}],[{name:'a.txt',content:''},{name:'A.txt',content:''}],[{name:'a.txt',content:''},{name:'a.txt/b.js',content:''}],[{name:'long.txt',content:'x'.repeat(120001)}]])assert.throws(()=>prepareProjectImport(base,artifacts));
+ assert.throws(()=>prepareProjectImport(Array.from({length:16},(_,i)=>({name:i+'.txt',content:''})),[{name:'x.txt',content:'1'}]),/PROJECT_LIMIT/);
+ assert.throws(()=>prepareProjectTransaction(base,[{path:'x.txt',old:null,new:'x'.repeat(9000)}]),/PATCH_INVALID/);
+ assert.deepEqual(base,[a]);
 });
