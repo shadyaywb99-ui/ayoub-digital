@@ -54,3 +54,17 @@ test('specific index hosts are allowlisted without a wildcard and cloud consent 
  const html=readFileSync(new URL('./agent.html',import.meta.url),'utf8');const csp=html.match(/connect-src ([^;]+);/)[1];
  assert(csp.includes('https://api.stackexchange.com'));assert(csp.includes('https://www.arbeitnow.com'));assert(!csp.includes('*'));assert.match(html,/id="cloudSend"/);
 });
+test('image question routes to actual cloud analysis rather than metadata summary',()=>{
+ const state={goal:'حلل الصورة',mode:'analyze',context:'only metadata',image:true};
+ assert.equal(directTask(state).needsCloud,true);
+ assert.deepEqual(directTask({...state,cloud:true}).plan,['ai']);
+});
+test('image payload is bounded JPEG with no filename or metadata in envelope',async()=>{
+ const {cloudImagePayload}=await import('./agent-vision-v1.mjs');
+ const calls=[];
+ const r=await cloudImagePayload({name:'secret.jpg'},async(_image,size,type)=>{
+  calls.push(size);const bytes=new Uint8Array(size===1024?615001:100);bytes.set([255,216,255]);return{bytes,type};
+ });
+ assert.deepEqual(calls,[1024,768]);assert.deepEqual(Object.keys(r).sort(),['data','mime']);assert.equal(r.mime,'image/jpeg');assert.match(r.data,/^\/9j\//);
+ await assert.rejects(cloudImagePayload({},async()=>({bytes:new Uint8Array(100),type:'image/jpeg'})),/INVALID_IMAGE/);
+});
