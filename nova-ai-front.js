@@ -28,6 +28,7 @@
 
 /* Keep NOVA AI accessible beyond the first screen without obscuring the hero. */
 (()=>{
+ const companyHero=document.querySelector('.nr-company-hero');
  const dock=document.querySelector('#nr-ai-dock'),toggle=document.querySelector('#nr-ai-dock-toggle'),menu=document.querySelector('#nr-ai-dock-menu'),close=document.querySelector('#nr-ai-dock-close'),panel=document.querySelector('#nr-ai-panel');
  if(!dock||!toggle||!menu||!close||!panel)return;
  let heroVisible=false,open=false;
@@ -55,7 +56,9 @@
  function update(){
   const rect=panel.getBoundingClientRect();
   const visibleHeight=Math.max(0,Math.min(rect.bottom,window.innerHeight)-Math.max(rect.top,0));
-  heroVisible=visibleHeight>=Math.min(140,rect.height/3);
+  const hero=companyHero?.getBoundingClientRect();
+  const companyVisible=hero&&hero.bottom>Math.min(window.innerHeight*0.35,220)&&hero.top<window.innerHeight;
+  heroVisible=!!companyVisible||(rect.height>0&&visibleHeight>=Math.min(140,rect.height/3));
   sync();
  }
  toggle.addEventListener('click',()=>setOpen(!open));
@@ -67,12 +70,16 @@
  document.addEventListener('focusin',sync);
  dock.addEventListener('focusout',()=>queueMicrotask(sync));
  window.addEventListener('resize',update,{passive:true});
+ if(companyHero)window.addEventListener('scroll',update,{passive:true});
  if('IntersectionObserver' in window){
   const observer=new IntersectionObserver(update,{threshold:[0,.1,.2,.3,.4,.5,.75,1]});
   observer.observe(panel);
+  if(companyHero)observer.observe(companyHero);
+  document.querySelector('.nr-ai-quick')?.addEventListener('toggle',update);
  }else{
   window.addEventListener('scroll',update,{passive:true});
  }
  window.addEventListener('pageshow',update);
  update();
 })();
+
