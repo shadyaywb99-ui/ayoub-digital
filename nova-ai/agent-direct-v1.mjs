@@ -2,7 +2,7 @@ import {documentRequest} from './agent-document-search-v1.mjs?v=73.1';
 import {publicReadInput} from './agent-public-reader-v1.mjs?v=71.1';
 import {wantsChart} from './agent-chart-v1.mjs?v=72.1';
 import {researchOutputFormats,searchTopic} from './agent-research-delivery-v1.mjs?v=69.1';
-import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=73.1';
+import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=74.1';
 
 // Explicit public-search requests take precedence over subject words such as
 // "website", "code" and "jobs", without treating file/project searches as web searches.
