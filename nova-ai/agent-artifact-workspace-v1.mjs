@@ -1,3 +1,4 @@
+import {tableChatRequest} from './agent-table-chat-v1.mjs?v=76.1';
 import {chartPngURL} from './agent-chart-raster-v1.mjs?v=72.1';
 // Device-local artifact workspace. Preview content is untrusted and always static.
 // The original file is not modified; edits apply only to the current editor copy.
@@ -24,6 +25,10 @@ export function previousResultContext(goal,results,entries){
  const g=String(goal??'');
  if(!previousReference(g))return null;
  const files=(Array.isArray(entries)?entries:artifactEntries(results)).filter(f=>typeof f.content==='string'&&f.content.length<=80000);
+ if(tableChatRequest(g)){
+  const table=files.filter(f=>/^output-\d+-nova-table\.json$/u.test(f.name)&&f.content.startsWith('{"schema":"nova-table-v1"'));
+  return table.length===1?table[0]:null;
+ }
  const preferCode=/\bcode\b|الكود/iu.test(g),preferReport=/report|التقرير|المستند/iu.test(g);
  const candidates=files.filter(f=>preferCode?/\.(?:js|mjs|ts|jsx|tsx|py|html|css|sql|java|cpp|c|go|rs)$/i.test(f.name):preferReport?/\.(?:md|txt)$/i.test(f.name):true);
  if(candidates.length===1)return candidates[0];
