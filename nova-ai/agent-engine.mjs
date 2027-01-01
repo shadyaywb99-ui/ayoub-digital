@@ -1,5 +1,5 @@
 import {publicReadInput,readPublicSource} from './agent-public-reader-v1.mjs?v=71.1';
-import {wantsChart,makeChart} from './agent-chart-v1.mjs?v=71.1';
+import {wantsChart,makeChart} from './agent-chart-v1.mjs?v=72.1';
 import {bundleDraftPrompt,renderOfficeBundle} from './agent-office-bundle-v1.mjs?v=70.1';
 import {makeResearchFile} from './agent-research-delivery-v1.mjs?v=69.1';
 import {projectPatchRequest,parseProjectPatch} from './agent-project-edit-v1.mjs?v=59.1';

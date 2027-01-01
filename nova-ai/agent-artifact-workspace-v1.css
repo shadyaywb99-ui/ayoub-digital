@@ -3,3 +3,4 @@
 .history-files{margin:.65rem 0;border:1px solid var(--line,#dbe4e9);border-radius:12px;padding:.65rem}
 .history-files>summary{cursor:pointer;font-size:.85rem;font-weight:600}
 .history-files .artifact-workspace{margin-top:.7rem}
+.artifact-chart-image{display:block;width:100%;height:auto;max-height:900px;object-fit:contain;object-position:top center;border:1px solid #dfe7ea;border-radius:10px;background:#fff;margin-top:3px}
