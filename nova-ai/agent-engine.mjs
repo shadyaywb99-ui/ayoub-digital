@@ -211,7 +211,13 @@ export async function executeTool(tool,state,{generate,signal,runJavaScript,rese
   if(!q)throw Error('EMPTY_QUERY');
   const found=await Promise.allSettled(providers.map(p=>researchProvider(p,q,lang,{signal})));if(signal?.aborted)throw Error('CANCELLED');
   const lists=found.map(x=>x.status==='fulfilled'?x.value:[]),sources=[];for(let i=0;i<8;i++)for(const list of lists)if(list[i])sources.push(list[i]);const ok=found.filter(x=>x.status==='fulfilled').length;
-  if(!ok)throw Error('RESEARCH_UNAVAILABLE');
+  if(!ok){
+   const info=found.map((item,i)=>{const reason=String(item.reason?.message||'');const http=/^HTTP_(\d{3})$/.exec(reason);return providerName(providers[i])+': '+(http?'HTTP '+http[1]:tr(lang,'unavailable','غير متاح'))}).join(' · ');
+   const fallback=providers.includes('github')?new URL('https://github.com/search'):new URL('https://www.google.com/search');
+   fallback.search=new URLSearchParams(providers.includes('github')?{q,type:'repositories'}:{q});
+   const text=tr(lang,'No results could be retrieved. The link below opens a manual search; it is not retrieved evidence.','تعذّر استرجاع النتائج. الرابط أدناه يفتح بحثاً يدوياً، وليس نتيجة مسترجعة.')+'\n'+info;
+   return {text,links:[{label:tr(lang,'Open manual search','بحث يدوي'),url:fallback.href}],research:true,executionFailed:true};
+  }
   const details=providers.map((p,i)=>providerName(p)+': '+(found[i].status==='fulfilled'?String(found[i].value.length):tr(lang,'unavailable','غير متاح'))).join(' · ');
   const content=evidenceText(sources,lang);
   const text=details+'\n'+content;
@@ -252,7 +258,7 @@ export async function runPlan(plan,state,{generate,signal,runJavaScript,research
  for(let i=0;i<results.length;i++){
   if(signal?.aborted){for(let j=i;j<results.length;j++)results[j].status='cancelled';onUpdate(results.map(r=>({...r})));break;}
   const item=results[i];item.status='running';onUpdate(results.map(r=>({...r})));
-  try{const output=await executeTool(item.tool,{...state,results:results.slice(0,i)},{generate,signal,runJavaScript,researchProvider});if(signal?.aborted)throw Error('CANCELLED');item.verification=verifyToolResult(item.tool,state,output);if(item.verification==='failed')throw Error('VERIFY_FAILED');item.result=output;item.status=output.executionFailed===true?'failed':'done';if(output.executionFailed===true)item.error=item.tool==='js-run'?'JS_RUN_FAILED':'FILE_GENERATION_FAILED'}catch(e){item.status=signal?.aborted?'cancelled':'failed';item.error=signal?.aborted?'CANCELLED':String(e?.message||'FAILED').slice(0,120)}
+  try{const output=await executeTool(item.tool,{...state,results:results.slice(0,i)},{generate,signal,runJavaScript,researchProvider});if(signal?.aborted)throw Error('CANCELLED');item.verification=verifyToolResult(item.tool,state,output);if(item.verification==='failed')throw Error('VERIFY_FAILED');item.result=output;item.status=output.executionFailed===true?'failed':'done';if(output.executionFailed===true)item.error=item.tool==='js-run'?'JS_RUN_FAILED':item.tool==='public-research'?'RESEARCH_UNAVAILABLE':'FILE_GENERATION_FAILED'}catch(e){item.status=signal?.aborted?'cancelled':'failed';item.error=signal?.aborted?'CANCELLED':String(e?.message||'FAILED').slice(0,120)}
   onUpdate(results.map(r=>({...r})));
  }
  return results;
