@@ -1,5 +1,5 @@
 import {codeArtifacts,makeZip,LIMITS,validPath} from './studio-core.mjs?v=56.1';
-import {exportRun} from './agent-engine.mjs?v=69.1';
+import {exportRun} from './agent-engine.mjs?v=70.1';
 import {makeDocx} from './document-export.mjs';
 
 const binaryTypes=new Map([['xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],['pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation'],['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],['pdf','application/pdf']]);
@@ -15,10 +15,13 @@ export function resultFiles(result){
  if(result.tool==='js-run'&&['done','failed','cancelled'].includes(result.status)&&report?.name==='nova-execution-results.json'&&report.type==='application/json'&&typeof report.content==='string'&&report.content.length<=LIMITS.fileChars)items.push({name:report.name,content:report.content,type:report.type});
  if(result.status!=='done')return items.map((item,i)=>({name:'output-'+(i+1)+'-'+item.name,content:item.content,type:item.type}));
 
- if(value.file&&typeof value.file.content==='string'&&validPath(value.file.name)){
-  const name=value.file.name.split('/').pop();if(extensions.has(name.split('.').pop().toLowerCase())&&value.file.content.length<=LIMITS.fileChars)items.push({name,content:value.file.content});
+ const provided=[...(value.file?[value.file]:[]),...(Array.isArray(value.files)?value.files.slice(0,4):[])];
+ for(const file of provided){
+  if(!validPath(file?.name))continue;
+  const name=file.name.split('/').pop(),ext=name.split('.').pop().toLowerCase();
+  if(typeof file.content==='string'&&extensions.has(ext)&&file.content.length<=LIMITS.fileChars)items.push({name,content:file.content});
+  if(file.content instanceof Uint8Array&&binaryTypes.get(ext)===file.type&&file.content.length<=LIMITS.zipBytes)items.push({name,content:file.content,type:file.type});
  }
- if(value.file?.content instanceof Uint8Array&&validPath(value.file.name)){const name=value.file.name.split('/').pop(),ext=name.split('.').pop().toLowerCase();if(binaryTypes.get(ext)===value.file.type&&value.file.content.length<=LIMITS.zipBytes)items.push({name,content:value.file.content,type:value.file.type})}
  if(result.tool==='ai'&&typeof value.text==='string'){
   for(const item of codeArtifacts(value.text.slice(0,LIMITS.fileChars))){
    const name=item.name.split('/').pop(),ext=name.split('.').pop().toLowerCase();
@@ -55,3 +58,27 @@ export function archiveRun(run,lang='en'){
  return makeZip(files,{binary:true});
 }
 export function wordRun(run,lang='en'){return makeDocx('NOVA ROW Agent',exportRun(run,lang),lang);}
+
+// A code project needs its relative paths (imports, styles and tests) intact.
+// This is an archive of generated source only, not a build or execution.
+export function codeProjectFiles(results){
+ if(!Array.isArray(results)||results.length>5)return [];
+ const items=[];const seen=new Set();let chars=0;
+ for(const r of results){
+  if(r?.tool!=='ai'||r.status!=='done'||r.result?.patch||typeof r.result?.text!=='string')continue;
+  for(const f of codeArtifacts(r.result.text.slice(0,LIMITS.fileChars))){
+   const ext=f.name.split('.').pop().toLowerCase();
+   if(!validPath(f.name)||!extensions.has(ext)||seen.has(f.name.toLowerCase())||f.content.length>LIMITS.fileChars)return [];
+   // Reject path/file conflicts and reserved Windows path segments.
+   const key=f.name.toLowerCase();
+   if(f.name.split('/').some(s=>/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(s)||/[<>"|?*]/.test(s))||[...seen].some(s=>s.startsWith(key+'/')||key.startsWith(s+'/')))return [];
+   chars+=f.content.length;seen.add(key);items.push({name:f.name,content:f.content});
+   if(items.length>LIMITS.files||chars>LIMITS.projectChars)return [];
+  }
+ }
+ return items.length>=2?items:[];
+}
+export function archiveCodeProject(results){
+ const files=codeProjectFiles(results);if(!files.length)throw Error('INVALID_PROJECT');
+ return makeZip(files);
+}

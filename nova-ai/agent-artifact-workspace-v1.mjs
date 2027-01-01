@@ -1,6 +1,6 @@
 // Device-local artifact workspace. Preview content is untrusted and always static.
 // The original file is not modified; edits apply only to the current editor copy.
-import {resultFiles} from './agent-artifacts.mjs?v=69.1';
+import {resultFiles,codeProjectFiles,archiveCodeProject} from './agent-artifacts.mjs?v=70.1';
 const MAX=120000;
 const tr=(lang,en,ar)=>lang==='ar'?ar:en;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -59,10 +59,11 @@ export function staticPreview(source,doc){
 }
 function el(doc,tag,txt='',cls=''){const e=doc.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
 function button(doc,label,cb){const b=el(doc,'button',label,'outline');b.type='button';b.onclick=cb;return b}
-export function renderArtifactWorkspace(results,{document:doc,lang='en',download,copy,prepareCodeRun,useContext,notice}={}){
- const files=artifactEntries(results);if(!files.length)return null;
+export function renderArtifactWorkspace(results,{document:doc,lang='en',download,copy,prepareCodeRun,useContext,notice,entries}={}){
+ const files=entries??artifactEntries(results);if(!files.length)return null;
  const root=el(doc,'section','','artifact-workspace');root.setAttribute('aria-label',tr(lang,'Created files','الملفات الناتجة'));
  root.append(el(doc,'h3',tr(lang,'Created files','الملفات الناتجة')));
+ if(codeProjectFiles(results).length)root.append(button(doc,tr(lang,'Download source project ZIP','تنزيل المشروع البرمجي ZIP'),()=>{try{download('nova-source-project.zip',archiveCodeProject(results),'application/zip')}catch{notice?.(tr(lang,'Project archive failed','تعذر إنشاء أرشيف المشروع'))}}));
  for(const file of files){
   const card=el(doc,'article','','artifact-card'),head=el(doc,'div','','artifact-head'),name=el(doc,'strong',file.name,'artifact-name'),meta=el(doc,'small',file.content instanceof Uint8Array?Math.ceil(file.content.length/1024)+' KB':Math.ceil(new TextEncoder().encode(file.content).length/1024)+' KB');
   const controls=el(doc,'div','','artifact-actions');let draft=file.content;
