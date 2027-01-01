@@ -18,7 +18,7 @@ const demoServices=Object.freeze({POS:8,Restaurant:9,Clinic:10});
 const serviceParam=params.get('service');
 const demoParam=params.get('demo');
 const launchPackage=params.get('package');
-const launchPackages=Object.freeze({starter:{ar:'الباقة الاقتصادية (ابتداءً من 150 دولار)',en:'Starter package (from USD 150)',de:'Basis-Paket (ab 150 USD)'},professional:{ar:'الباقة الاحترافية (ابتداءً من 350 دولار)',en:'Professional package (from USD 350)',de:'Professional-Paket (ab 350 USD)'},advanced:{ar:'الباقة المتقدمة (ابتداءً من 650 دولار)',en:'Advanced package (from USD 650)',de:'Erweitertes Paket (ab 650 USD)'}});
+const launchPackages=Object.freeze({starter:{ar:'الباقة الاقتصادية',en:'Starter package',de:'Basis-Paket'},professional:{ar:'الباقة الاحترافية',en:'Professional package',de:'Professional-Paket'},advanced:{ar:'الباقة المتقدمة',en:'Advanced package',de:'Erweitertes Paket'}});
 if(select){
  const index=Object.hasOwn(demoServices,demoParam)?demoServices[demoParam]:serviceParam!==null&&/^\d{1,2}$/.test(serviceParam)?Number(serviceParam):-1;
  if(index>=0&&index<select.options.length)select.selectedIndex=index;
@@ -188,3 +188,4 @@ if(shareButton)shareButton.onclick=async()=>{
  try{await navigator.clipboard.writeText(shareButton.dataset.shareUrl);status.textContent=shareButton.dataset.shareOk;link.hidden=true}
  catch{link.hidden=false;link.focus();link.select();status.textContent=shareButton.dataset.shareFail}
 };
+
