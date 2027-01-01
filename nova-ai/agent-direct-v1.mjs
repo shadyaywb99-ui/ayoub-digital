@@ -28,6 +28,8 @@ export function directTask(state,recipe=null){
  if(explicit||(!semantic&&selected==='research'&&!requestedFiles(state.goal).length)){
   return {mode:'research',plan:['public-research',...(state.cloud?['ai']:[])]};
  }
+ // Image questions require actual visual input; metadata alone is not image understanding.
+ if(state.image)return state.cloud?{mode:'general',plan:['ai']}:{mode:'general',plan:[],needsCloud:true};
  // Questions, explanations and custom text need generation, not static templates.
  if(semantic&&!requestedFiles(state.goal).length)return state.cloud?{mode:'general',plan:['ai']}:{mode:'general',plan:[],needsCloud:true};
  // General conversation and new code questions need generation, not checklists.
