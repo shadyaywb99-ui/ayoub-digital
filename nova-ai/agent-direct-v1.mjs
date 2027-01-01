@@ -1,5 +1,5 @@
 import {researchOutputFormats,searchTopic} from './agent-research-delivery-v1.mjs?v=69.1';
-import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=69.1';
+import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=70.1';
 
 // Explicit public-search requests take precedence over subject words such as
 // "website", "code" and "jobs", without treating file/project searches as web searches.

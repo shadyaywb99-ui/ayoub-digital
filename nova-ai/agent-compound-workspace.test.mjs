@@ -54,5 +54,5 @@ test('static preview rebuilds allowlisted nodes, rejects active markup and resou
  assert.match(html,/default-src 'none'/);assert.match(html,/h1\{color:teal\}/);assert.match(html,/Safe &lt;title&gt;/);assert.match(html,/<button disabled>/);assert.doesNotMatch(html,/evil.test|onclick|<script>|<iframe/);
 });
 test('workspace CSS/script is loaded from the project and parent CSP remains restricted',()=>{
- const html=readFileSync(new URL('./agent.html',import.meta.url),'utf8');assert.match(html,/agent-artifact-workspace-v1.css/);assert.match(html,/agent-app.mjs\?v=69.1/);assert.match(html,/script-src 'self'/);
+ const html=readFileSync(new URL('./agent.html',import.meta.url),'utf8');assert.match(html,/agent-artifact-workspace-v1.css/);assert.match(html,/agent-app.mjs\?v=70.1/);assert.match(html,/script-src 'self'/);
 });
