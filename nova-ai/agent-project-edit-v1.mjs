@@ -41,9 +41,29 @@ export function prepareLiteralReplace(files,{find,replacement,path}){
  if(!changes.length)throw Error('PATCH_NO_MATCH');
  return prepareProjectTransaction(base,changes,{unique:false});
 }
+// Import already-produced text artifacts as a new, isolated namespace. This
+// path is separate from the small cloud patch grammar; never replace source
+// files, never execute outputs, and validate the entire working set atomically.
+export function prepareProjectImport(files,artifacts){
+ const base=normalizeProjectFiles(files),source=normalizeProjectFiles(artifacts);
+ if(!source.length)throw Error('PATCH_EMPTY_OR_LIMIT');
+ const names=source.map(f=>f.name.toLowerCase());
+ if(names.some((n,i)=>names.some((m,j)=>i!==j&&m.startsWith(n+'/'))))throw Error('PATCH_CONFLICT');
+ const occupied=base.map(f=>f.name.toLowerCase());
+ let prefix;
+ for(let i=1;i<=32;i++){
+  const candidate='generated/run-'+i+'/';
+  if(!occupied.some(n=>n.startsWith(candidate)||candidate.startsWith(n+'/'))) {prefix=candidate;break}
+ }
+ if(!prefix)throw Error('PATCH_CONFLICT');
+ const additions=source.map(f=>({name:prefix+f.name,content:f.content}));
+ const next=normalizeProjectFiles([...base,...additions]);
+ return {kind:'import',base,next,artifacts:source,added:additions.map(f=>f.name),details:additions.map(f=>({path:f.name,old:null,new:f.content,count:1}))};
+}
 export function applyProjectTransaction(files,tx){
  const base=normalizeProjectFiles(files),expected=normalizeProjectFiles(tx?.base);
  if(!same(base,expected))throw Error('PATCH_STALE');
+ if(tx.kind==='import')return prepareProjectImport(base,tx.artifacts);
  return prepareProjectTransaction(base,tx.changes,{unique:tx.unique===true});
 }
 export function undoProjectTransaction(files,tx){
@@ -52,6 +72,10 @@ export function undoProjectTransaction(files,tx){
  return normalizeProjectFiles(tx.base);
 }
 export function describeProjectTransaction(tx,lang='en'){
+ if(tx.kind==='import')return [tr(lang,'Proposed new text files only. Existing files are unchanged. Long content previews are shortened; the full produced text will be imported, never executed.','ملفات نصية جديدة مقترحة فقط. لن تتغير الملفات الموجودة. معاينة المحتوى الطويل مختصرة؛ سيُستورد النص الكامل الناتج دون تشغيله.'),...tx.details.flatMap(op=>[
+  '\n'+op.path+' · '+op.new.length+' '+tr(lang,'characters','حرف'),
+  op.new.length>1300?op.new.slice(0,1000)+'\n… '+tr(lang,'preview shortened','المعاينة مختصرة')+' …\n'+op.new.slice(-300):op.new||tr(lang,'(empty)','(فارغ)')
+ ])].join('\n');
  return [tr(lang,'Proposed changes only. Review every before/after block. Nothing has been applied or executed.','تغييرات مقترحة فقط. راجع النص قبل وبعد في كل ملف. لم تُطبّق أو تُشغّل بعد.'),...tx.details.flatMap(op=>[
  '\n'+op.path+' · '+(op.old===null?tr(lang,'Create text file','إنشاء ملف نصي'):op.count+' '+tr(lang,'replacement(s)','استبدال')),
  tr(lang,'Before:','قبل:')+'\n'+(op.old===null?tr(lang,'(new file)','(ملف جديد)'):op.old),
