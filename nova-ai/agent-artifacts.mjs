@@ -27,6 +27,23 @@ export function resultFiles(result){
  }
  return items.map((item,i)=>({name:'output-'+(i+1)+'-'+item.name,content:item.content,type:item.type}));
 }
+// Text output candidates for the project import preview. Keep the relative
+// paths inside one generated run/step namespace (unlike flattened ZIP names).
+// Import validation is performed by prepareProjectImport, not by model text.
+export function projectOutputFiles(results){
+ if(!Array.isArray(results)||results.length>5)return [];
+ const items=[];
+ for(const [i,result] of results.entries()){
+  const value=result?.result,prefix='step-'+(i+1)+'/';if(!value)continue;
+  if(result.tool==='js-run'&&value.executionReport?.name==='nova-execution-results.json'&&value.executionReport.type==='application/json'&&typeof value.executionReport.content==='string'&&['done','failed','cancelled'].includes(result.status))items.push({name:prefix+value.executionReport.name,content:value.executionReport.content});
+  if(result.status!=='done')continue;
+  if(value.file&&typeof value.file.name==='string'&&typeof value.file.content==='string')items.push({name:prefix+value.file.name,content:value.file.content});
+  if(result.tool==='ai'&&!value.patch&&typeof value.text==='string'){
+   for(const file of codeArtifacts(value.text.slice(0,LIMITS.fileChars)))items.push({name:prefix+file.name,content:file.content});
+  }
+ }
+ return items;
+}
 export function archiveRun(run,lang='en'){
  if(!Array.isArray(run?.results)||run.results.length>5)throw Error('INVALID_RUN');
  const files=[{name:'report.md',content:exportRun(run,lang)}];
