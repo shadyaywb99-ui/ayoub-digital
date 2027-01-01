@@ -16,16 +16,32 @@ export function artifactEntries(results){
  return results.flatMap((r,i)=>resultFiles(r).map((f,j)=>({...f,key:(i+1)+'-'+(j+1),html:typeof f.content==='string'&&/\.html?$/i.test(f.name)}))).slice(0,20);
 }
 // Explicit references only; never silently reuse old inputs for an unrelated task.
-export function previousResultContext(goal,results){
+export function previousReference(goal){
+ const g=String(goal??'').trim();
+ return /(?:previous|last|above)\s+(?:answer|result|output|report|file|code|document)|(?:النتيجة|الجواب|الرد|الملف|الكود|التقرير|المستند)\s+(?:السابق|السابقة|فوق|الأخير|الأخيرة)|(?:الكود|التقرير|الملف|النتيجة|الرد|الجواب)\s+(?:يلي|اللي)\s+(?:فوق|قبل)|^(?:convert|export|turn)\s+it\s+(?:to|into|as)\b|^(?:حوّ?له|حوّ?لها|صدّ?ره|صدّ?رها)\s+(?:إلى|الى)\s+/iu.test(g);
+}
+export function previousResultContext(goal,results,entries){
  const g=String(goal??'');
- if(!/(?:previous|last|above)\s+(?:answer|result|output|report|file|code|document)|(?:النتيجة|الجواب|الرد|الملف|الكود|التقرير|المستند)\s+(?:السابق|السابقة|فوق|الأخير|الأخيرة)|(?:الكود|التقرير|الملف)\s+(?:يلي|اللي)\s+(?:فوق|قبل)/iu.test(g))return null;
- const files=artifactEntries(results).filter(f=>typeof f.content==='string'&&f.content.length<=80000);
+ if(!previousReference(g))return null;
+ const files=(Array.isArray(entries)?entries:artifactEntries(results)).filter(f=>typeof f.content==='string'&&f.content.length<=80000);
  const preferCode=/\bcode\b|الكود/iu.test(g),preferReport=/report|التقرير|المستند/iu.test(g);
  const candidates=files.filter(f=>preferCode?/\.(?:js|mjs|ts|jsx|tsx|py|html|css|sql|java|cpp|c|go|rs)$/i.test(f.name):preferReport?/\.(?:md|txt)$/i.test(f.name):true);
  if(candidates.length===1)return candidates[0];
  if(candidates.length>1)return null;
- const output=(Array.isArray(results)?results:[]).findLast(r=>r?.status==='done'&&typeof r.result?.text==='string'&&r.result.text.trim()&&r.result.text.length<=80000);
+ // A missing file/code must not be silently replaced with a summary.
+ if(preferCode||/\b(?:previous|last|above)\s+file\b|الملف\s+(?:السابق|الأخير|فوق|يلي|اللي)/iu.test(g))return null;
+ const output=(Array.isArray(results)?results:[]).findLast(r=>r?.status==='done'&&r.tool==='ai'&&typeof r.result?.text==='string'&&r.result.text.trim()&&r.result.text.length<=80000)||(Array.isArray(results)?results:[]).findLast(r=>r?.status==='done'&&typeof r.result?.text==='string'&&r.result.text.trim()&&r.result.text.length<=80000);
  return output?{name:'previous-result.txt',content:output.result.text}:null;
+}
+export function restoredPreviousContext(goal,thread,getFiles){
+ if(!previousReference(goal)||!Array.isArray(thread?.turns)||typeof getFiles!=='function')return null;
+ const turn=thread.turns.findLast(t=>Array.isArray(t.results)&&t.results.some(r=>r.status==='done'&&r.tool!=='device-memory'));
+ if(!turn)return null;
+ const found=getFiles(thread.id,turn.id),entries=Array.isArray(found)?found:[],results=turn.results.map(r=>({tool:r.tool,status:r.status,result:{text:r.text}}));
+ const file=previousResultContext(goal,results,entries);
+ if(!file)return null;
+ if(file.name==='previous-result.txt'&&!entries.some(x=>x===file))return {...file,content:'[Saved response excerpt / مقتطف محفوظ من الرد]\\n'+file.content};
+ return file;
 }
 // Parse in a template (inert subtree). Rebuild only allowlisted static nodes;
 // no href/src/action/event handlers, external media, SVG, script, or embedded frame.
