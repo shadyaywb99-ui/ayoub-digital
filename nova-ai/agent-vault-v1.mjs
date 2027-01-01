@@ -1,15 +1,16 @@
+import {validChartPng} from './agent-chart-raster-v1.mjs?v=72.1';
 // Device-only, bounded storage of explicit OUTPUT artifacts, not attachments,
 // tokens or project memory. Session retention is independent of disk opt-in.
 export const VAULT_KEY='nova-agent-output-vault-v1';
 const MAX_DISK=1400000,MAX_SESSION=12*1024*1024,MAX_FILES=20,MAX_TURNS=48,MAX_FILE=6*1024*1024;
-const binaryTypes={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',pdf:'application/pdf'};
+const binaryTypes={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',pdf:'application/pdf',png:'image/png'};
 const textTypes=new Set('txt md csv tsv json html css js mjs ts jsx tsx py sql xml yaml yml sh java c cpp go rs'.split(' '));
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=80;
 function normalizeFile(f){
  if(!f||typeof f.name!=='string'||f.name.length>150||/[\/\\:\x00-\x1f\x7f]/u.test(f.name)||f.name.startsWith('.')||!f.name.trim())return null;
  const ext=f.name.split('.').pop().toLowerCase();
  if(typeof f.content==='string'&&textTypes.has(ext)&&f.content.length<=120000)return {name:f.name,content:f.content,html:ext==='html'};
- if(f.content instanceof Uint8Array&&Object.hasOwn(binaryTypes,ext)&&f.type===binaryTypes[ext]&&f.content.byteLength<=MAX_FILE)return {name:f.name,type:f.type,content:f.content.slice(),html:false};
+ if(f.content instanceof Uint8Array&&Object.hasOwn(binaryTypes,ext)&&f.type===binaryTypes[ext]&&f.content.byteLength<=MAX_FILE&&(ext!=='png'||validChartPng(f.content)))return {name:f.name,type:f.type,content:f.content.slice(),html:false};
  return null;
 }
 const size=f=>typeof f.content==='string'?new TextEncoder().encode(f.content).length:f.content.byteLength;

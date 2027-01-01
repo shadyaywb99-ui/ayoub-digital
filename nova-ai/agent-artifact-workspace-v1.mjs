@@ -1,6 +1,7 @@
+import {chartPngURL} from './agent-chart-raster-v1.mjs?v=72.1';
 // Device-local artifact workspace. Preview content is untrusted and always static.
 // The original file is not modified; edits apply only to the current editor copy.
-import {resultFiles,codeProjectFiles,archiveCodeProject} from './agent-artifacts.mjs?v=71.1';
+import {resultFiles,codeProjectFiles,archiveCodeProject} from './agent-artifacts.mjs?v=72.1';
 const MAX=120000;
 const tr=(lang,en,ar)=>lang==='ar'?ar:en;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -69,6 +70,9 @@ export function renderArtifactWorkspace(results,{document:doc,lang='en',download
   const controls=el(doc,'div','','artifact-actions');let draft=file.content;
   controls.append(button(doc,tr(lang,'Download','تنزيل'),()=>download(file.name,draft,file.content instanceof Uint8Array?file.type:undefined)));
   head.append(name,meta,controls);card.append(head);
+  if(file.type==='image/png'&&draft instanceof Uint8Array){
+   const url=chartPngURL(draft);if(url){const img=el(doc,'img','','artifact-chart-image');img.alt=tr(lang,'Generated data bar chart (exact values are also in the HTML file)','مخطط أعمدة من البيانات؛ القيم الدقيقة موجودة أيضاً في ملف HTML');img.src=url;card.append(img)}
+  }
   if(typeof draft==='string'){
    const editor=el(doc,'details','','artifact-editor');editor.append(el(doc,'summary',tr(lang,'View / edit source','عرض وتعديل المصدر')));
    const source=el(doc,'textarea');source.maxLength=MAX;source.value=draft;source.dir='auto';source.spellcheck=false;source.rows=10;source.setAttribute('aria-label',tr(lang,'Edit working copy: ','تعديل نسخة العمل: ')+file.name);
@@ -83,7 +87,7 @@ export function renderArtifactWorkspace(results,{document:doc,lang='en',download
     const frame=el(doc,'iframe','','artifact-frame');frame.setAttribute('sandbox','');frame.referrerPolicy='no-referrer';frame.title=tr(lang,'Static preview of ','معاينة ثابتة لـ ')+file.name;
     const label=el(doc,'small',tr(lang,'Scripts, forms, links and network resources are disabled. Download the original to use it independently.','لا تعمل السكربتات والنماذج والروابط وموارد الشبكة هنا. نزّل الأصل لاستخدامه بشكل مستقل.'));
     const update=()=>{try{frame.srcdoc=staticPreview(draft,doc)}catch{frame.srcdoc='';notice?.(tr(lang,'Preview is unavailable for this source','تعذّرت معاينة هذا المصدر'))}};
-    preview.append(label,button(doc,tr(lang,'Refresh preview','تحديث المعاينة'),update),frame);preview.open=true;card.append(preview);update();
+    preview.append(label,button(doc,tr(lang,'Refresh preview','تحديث المعاينة'),update),frame);preview.open=!(/nova-data-chart\.html$/i.test(file.name)&&files.some(f=>f.type==='image/png'&&/nova-data-chart\.png$/i.test(f.name)));card.append(preview);update();
    }
   }
   root.append(card);

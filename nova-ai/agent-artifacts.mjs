@@ -1,8 +1,9 @@
+import {validChartPng} from './agent-chart-raster-v1.mjs?v=72.1';
 import {codeArtifacts,makeZip,LIMITS,validPath} from './studio-core.mjs?v=56.1';
-import {exportRun} from './agent-engine.mjs?v=71.1';
+import {exportRun} from './agent-engine.mjs?v=72.1';
 import {makeDocx} from './document-export.mjs';
 
-const binaryTypes=new Map([['xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],['pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation'],['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],['pdf','application/pdf']]);
+const binaryTypes=new Map([['xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],['pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation'],['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],['pdf','application/pdf'],['png','image/png']]);
 const extensions=new Set(['txt','md','csv','tsv','json','html','css','js','mjs','ts','jsx','tsx','py','sql','xml','yaml','yml','sh','java','c','cpp','go','rs']);
 // Export only existing output, never fetch or execute code, and never trust model-proposed paths.
 export function resultFiles(result){
@@ -20,7 +21,7 @@ export function resultFiles(result){
   if(!validPath(file?.name))continue;
   const name=file.name.split('/').pop(),ext=name.split('.').pop().toLowerCase();
   if(typeof file.content==='string'&&extensions.has(ext)&&file.content.length<=LIMITS.fileChars)items.push({name,content:file.content});
-  if(file.content instanceof Uint8Array&&binaryTypes.get(ext)===file.type&&file.content.length<=LIMITS.zipBytes)items.push({name,content:file.content,type:file.type});
+  if(file.content instanceof Uint8Array&&binaryTypes.get(ext)===file.type&&file.content.length<=LIMITS.zipBytes&&(ext!=='png'||validChartPng(file.content)))items.push({name,content:file.content,type:file.type});
  }
  if(result.tool==='ai'&&typeof value.text==='string'){
   for(const item of codeArtifacts(value.text.slice(0,LIMITS.fileChars))){
