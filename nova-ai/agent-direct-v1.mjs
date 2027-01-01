@@ -1,9 +1,9 @@
-import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=64.2';
+import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=67.1';
 
 // Explicit public-search requests take precedence over subject words such as
 // "website", "code" and "jobs", without treating file/project searches as web searches.
-const researchLead=/^(?:(?:please|can you|could you|would you|i want you to|لو سمحت|من فضلك|بدي منك|بدي ياك|رجاءً?)\s+)*(?:(?:search|research|look up|find|browse)\b|(?:ابحث(?:\s*لي)?|إبحث(?:\s*لي)?|دور(?:\s*لي)?|دوّر(?:\s*لي)?|فتش(?:\s*لي)?|فتّش(?:\s*لي)?|اعمل بحث))(?=[\s:،,-]|$)[\s:،,-]*(.*)$/iu;
-const modifiers=/^(?:(?:for me|for|online|the web|on the web|about|لي|عن|على|حول|بالإنترنت|بالانترنت|بالويب)(?=[\s:،,-]|$)[\s:،,-]*)+/iu;
+const researchLead=/^(?:(?:please|can you|could you|would you|i want you to|لو سمحت|من فضلك|بدي منك|بدي ياك|رجاءً?)\s+)*(?:(?:search|research|look up|find|browse)\b|(?:ابحث(?:\s*لي)?|إبحث(?:\s*لي)?|دور(?:\s*لي)?|دوّر(?:\s*لي)?|جيب\s*لي|لاق(?:ي|ي\s*لي|يلي)|طلّ?ع\s*لي|فتش(?:\s*لي)?|فتّش(?:\s*لي)?|اعمل بحث))(?=[\s:،,-]|$)[\s:،,-]*(.*)$/iu;
+const modifiers=/^(?:(?:for me|for|online|the web|on the web|about|لي|عن|على|حول|بالإنترنت|بالانترنت|بالويب|في\s+الإنترنت|في\s+الانترنت|على\s+الويب)(?=[\s:،,-]|$)[\s:،,-]*)+/iu;
 function target(goal){
  const match=String(goal??'').trim().match(researchLead);
  return match?match[1].replace(modifiers,'').trim():'';
@@ -21,12 +21,17 @@ export function directTask(state,recipe=null){
  if(recipe)return {mode:state.mode,plan:[...recipe.plan]};
  const explicit=explicitResearch(state.goal);
  const selected=state.mode==='auto'?selectMode(state.goal,state.context,'auto'):state.mode;
+ const semantic=/^(?:(?:please|بدي منك|بدي ياك|لو سمحت)\s+)*(?:explain|teach|tell me|what is|what are|how (?:do|can|does|to)|why|help me|write (?:an? )?(?:email|message|story|proposal)|draft (?:an? )?(?:email|message|proposal)|اشرح(?:\s*لي)?|فسر(?:\s*لي)?|فهمني|علمني|شو|كيف|ليش|لماذا|ما هو|ما هي|ساعدني|اكتب\s*(?:لي)?\s*(?:رسالة|إيميل|ايميل|قصة|عرض|رد))(?=[\s:،,-]|$)/iu.test(String(state.goal).trim());
  if(state.projectPatch||state.projectFiles?.length)return {mode:selected,plan:localPlan({...state,mode:selected})};
  // Preserve concrete conversion and file requests in other modes. Public
  // searches use actual retrieval, not just links, unless a file workflow was chosen.
- if(explicit||(selected==='research'&&!requestedFiles(state.goal).length)){
+ if(explicit||(!semantic&&selected==='research'&&!requestedFiles(state.goal).length)){
   return {mode:'research',plan:['public-research',...(state.cloud?['ai']:[])]};
  }
+ // Image questions require actual visual input; metadata alone is not image understanding.
+ if(state.image)return state.cloud?{mode:'general',plan:['ai']}:{mode:'general',plan:[],needsCloud:true};
+ // Questions, explanations and custom text need generation, not static templates.
+ if(semantic&&!requestedFiles(state.goal).length)return state.cloud?{mode:'general',plan:['ai']}:{mode:'general',plan:[],needsCloud:true};
  // General conversation and new code questions need generation, not checklists.
  if(!state.cloud){
   const outputs=requestedFiles(state.goal),hasInput=!!state.context?.trim();
