@@ -4,6 +4,7 @@ import {computeTable,readTable,tableFiles,TABLE_LIMITS} from './agent-table-v1.m
 import {parseCSV} from './agent-engine.mjs';
 import {makeWorkbook} from './agent-office-v1.mjs';
 import {readZip} from './studio-core.mjs';
+import {prepareProjectImport,applyProjectTransaction} from './agent-project-edit-v1.mjs';
 const f=(name,content)=>({name,content});
 
 test('parses CSV, TSV and imported Excel worksheet tables, preserving quoted and Unicode cells',()=>{
@@ -60,4 +61,52 @@ test('empty join has explicit columns in JSON and CSV and does not invent rows',
  const r=computeTable([f('a.csv','id\n1'),f('b.csv','id,name\n2,b')],{first:'a.csv',second:'b.csv',operation:'inner',key:'id',otherKey:'id'});
  assert.equal(r.rows.length,0);assert.deepEqual(JSON.parse(r.json).columns,['id','right.name']);assert.deepEqual(JSON.parse(r.json).rows,[]);assert.equal(r.workbookReady,false);
  assert.deepEqual(parseCSV(r.csv,','),[['id','right.name']]);
+});
+
+test('filter matches exact text, blanks, Arabic decimal comparisons and rejects malformed thresholds',()=>{
+ const files=[f('a.csv',`id,amount
+001,١٢٫٥
+002,7
+003,unknown
+004,
+005,12.5`)];
+ const run=(comparison,query,key='amount')=>computeTable(files,{first:'a.csv',operation:'filter',key,comparison,query});
+ assert.deepEqual(run('gte','12.5').rows.map(r=>r[0]),['001','005']);
+ assert.equal(run('gt','7').stats.nonNumeric,2);
+ assert.deepEqual(run('blank','').rows.map(r=>r[0]),['004']);
+ assert.deepEqual(run('equals','001','id').rows.map(r=>r[0]),['001']);
+ assert.deepEqual(run('contains','00','id').rows.length,5);
+ assert.throws(()=>run('gt','bad'),/TABLE_FILTER/);
+});
+test('sort supports stable numeric asc/desc and lexical order without losing original values',()=>{
+ const files=[f('a.csv',`id,value
+A,2
+B,10
+C,2
+D,unknown
+E,`)];
+ const sort=order=>computeTable(files,{first:'a.csv',operation:'sort',key:'value',order});
+ assert.deepEqual(sort('numAsc').rows.map(r=>r[0]),['A','C','B','D','E']);
+ assert.deepEqual(sort('numDesc').rows.map(r=>r[0]),['B','A','C','D','E']);
+ assert.deepEqual(sort('textAsc').rows.map(r=>r[0]),['B','A','C','D','E']);
+ assert.equal(sort('numDesc').stats.unranked,2);
+});
+test('flat JSON preserves primitive data types and rejects nested or imprecise integer values',()=>{
+ const f1=f('source.json','[{"id":"001","value":2,"flag":true},{"id":"002","value":null}]');
+ assert.deepEqual(readTable(f1).rows,[['001',2,true],['002',null,null]]);
+ assert.equal(tableFiles([f('package.json','{"name":"app"}'),f1]).length,1);
+ assert.throws(()=>readTable(f('bad.json','[{"id":9007199254740993}]')),/TABLE_NUMBER/);
+ assert.throws(()=>readTable(f('bad.json','[{"nested":{"x":1}}]')),/TABLE_INPUT/);
+});
+test('group result imports atomically as a project table and can feed a numeric sort without CSV mutation',()=>{
+ const base=[f('sales.csv',`region,amount
+A,2
+B,9
+A,3`)];
+ const grouped=computeTable(base,{first:'sales.csv',operation:'group',key:'region',value:'amount'});
+ const tx=prepareProjectImport(base,[f('table-result.json',grouped.json)]),applied=applyProjectTransaction(base,tx);
+ assert.deepEqual(applied.next[0],base[0]);assert.equal(applied.next[1].content,grouped.json);
+ const sorted=computeTable(applied.next,{first:tx.added[0],operation:'sort',key:'sum',order:'numDesc'});
+ assert.deepEqual(sorted.rows.map(r=>[r[0],r[5]]),[['B',9],['A',5]]);
+ assert.equal(typeof JSON.parse(sorted.json).rows[0].sum,'number');
 });
