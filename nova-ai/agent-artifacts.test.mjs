@@ -35,3 +35,10 @@ test('Native Word report contains real results and status',async()=>{
  const xml=new TextDecoder().decode(files.get('word/document.xml'));
  assert.match(xml,/Sample task/);assert.match(xml,/w:bidi/);
 });
+
+test('failed JavaScript execution evidence is included in ZIP without fake successful outputs',async()=>{
+ const report={name:'nova-execution-results.json',type:'application/json',content:'{"status":"failed","reportedTests":{"passed":0,"failed":1}}'};
+ const files=await readZip(archiveRun({goal:'suite',planSource:'localPlan',results:[{tool:'js-run',status:'failed',result:{executionReport:report,text:'failed',file:{name:'unverified.txt',content:'not an output'}}}]}));
+ assert.deepEqual([...files.keys()],['report.md','step-1/output-1-nova-execution-results.json']);
+ assert.equal(JSON.parse(new TextDecoder().decode(files.get('step-1/output-1-nova-execution-results.json'))).reportedTests.failed,1);
+});
