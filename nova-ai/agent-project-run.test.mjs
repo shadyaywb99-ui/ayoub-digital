@@ -35,8 +35,11 @@ test('reports genuine failing test results and maps to the existing plan',async(
  const state={goal:'Run JavaScript project tests',context:source,mode:'coding',lang:'en'};
  let r=await runPlan(['js-run'],state,{runJavaScript:async()=>{called=true}});
  assert.equal(r[0].status,'failed');assert.equal(called,false);
- r=await runPlan(['js-run'],{...state,jsApproved:true},{runJavaScript:async code=>{const events=await run(code),done=events.pop();return {status:'complete',events,passed:done.passed,failed:done.failed}}});
+ r=await runPlan(['js-run'],{...state,jsApproved:true},{runJavaScript:async code=>{const events=await run(code),done=events.pop();return {status:done.error?'error':'done',events,passed:done.passed,failed:done.failed}}});
  assert.equal(r[0].status,'failed');assert.match(r[0].result.text,/bad/);
+ const good=prepareProjectRun(project,'tests/math.test.cjs').source;
+ r=await runPlan(['js-run'],{...state,context:good,jsApproved:true},{runJavaScript:async code=>{const events=await run(code),done=events.pop();return {status:done.error?'error':'done',events,passed:done.passed,failed:done.failed}}});
+ assert.equal(r[0].status,'done');assert.match(r[0].result.text,/total/);
 });
 test('matches index modules, caches shared exports, and supports circular dependencies',async()=>{
  const files=[f('main.js','const a=require("./lib"); const b=require("./lib/index"); test("cached",()=>assert.equal(a,b)); test("cycle",()=>assert.equal(a.answer,42));'),
