@@ -1,6 +1,6 @@
 // Device-local artifact workspace. Preview content is untrusted and always static.
 // The original file is not modified; edits apply only to the current editor copy.
-import {resultFiles,codeProjectFiles,archiveCodeProject} from './agent-artifacts.mjs?v=70.1';
+import {resultFiles,codeProjectFiles,archiveCodeProject} from './agent-artifacts.mjs?v=71.1';
 const MAX=120000;
 const tr=(lang,en,ar)=>lang==='ar'?ar:en;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
