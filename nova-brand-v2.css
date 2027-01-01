@@ -1,0 +1,126 @@
+/* NOVA ROW corporate identity. Applied to company pages only; project media and stand-alone products retain their own identity. */
+body.nova-brand {
+  --nr-ink:#152b38; --nr-dark:#10232f; --nr-accent:#315565;
+  --nr-muted:#52616a; --nr-paper:#f7f6f2; --nr-white:#fff;
+  --nr-line:#d8dfe0; --nr-soft:#e9edef; --nr-gold:#e7d6b1;
+  --ink:var(--nr-ink); --lime:var(--nr-gold); --warm:var(--nr-paper);
+  --mint:var(--nr-soft); --paper:var(--nr-white);
+  --nova-ink:var(--nr-ink); --nova-muted:var(--nr-muted); --nova-accent:var(--nr-accent);
+  --nova-accent-hover:var(--nr-ink); --nova-navy:var(--nr-dark);
+  --nova-soft:var(--nr-soft); --nova-line:var(--nr-line);
+  background:var(--nr-paper); color:var(--nr-ink);
+}
+.nova-brand :is(nav,footer,.block,.plan,.line){border-color:var(--nr-line)}
+.nova-brand :is(nav,.nr-topnav) .brand{color:var(--nr-ink)}
+.nova-brand :is(nav,.nr-topnav) .brand svg path{fill:var(--nr-ink)}
+.nova-brand :is(.langs a[aria-current],.links a:hover){background:var(--nr-soft);color:var(--nr-ink)}
+.nova-brand p,.nova-brand .intro p{color:var(--nr-muted)}
+.nova-brand .intro h1,.nova-brand .intro h2{color:var(--nr-ink)}
+.nova-brand .tag:before{background:#a48550;border-color:var(--nr-gold)}
+.nova-brand .intro .tag{background:var(--nr-soft);color:var(--nr-ink)}
+.nova-brand :is(.btn,button){background-color:var(--nr-ink);color:#fff;border-color:var(--nr-ink)}
+.nova-brand :is(.btn,button):hover:not(:disabled){background-color:var(--nr-accent);color:#fff}
+.nova-brand :is(a,button,input,textarea,select,summary):focus-visible{outline:3px solid #a68a58;outline-offset:3px}
+.nova-brand :is(.visual,.dark,.feature,.share-company,#campaign){border-color:var(--nr-line)}
+.nova-brand :is(.visual,.dark){background:var(--nr-ink);color:white;box-shadow:none}
+.nova-brand .visual:before{background:none}
+.nova-brand :is(.dark,.visual,.feature) p{color:#d8e1e4}
+.nova-brand :is(.dark,.visual) :is(.btn,button){background:var(--nr-gold);color:var(--nr-dark);border-color:var(--nr-gold)}
+.nova-brand :is(.dark,.visual) :is(.btn,button):hover:not(:disabled){background:#fff;color:var(--nr-dark)}
+.nova-brand :is(input,textarea,select):not([type=checkbox]):not([type=radio]){background:white;color:var(--nr-ink);border-color:#a9b9be;accent-color:var(--nr-accent)}
+.nova-brand :is(input,textarea)::placeholder{color:#65747b}
+.nova-brand :is(.card,.cards .card:first-child,.cards .card:nth-child(3n+2),.cards .card:nth-child(3n),.studio .industry-grid .card){background:#fff;color:var(--nr-ink);border-color:var(--nr-line);box-shadow:none}
+.nova-brand :is(.card small,.industry-grid .card a:last-child){color:var(--nr-accent)}
+.nova-brand :is(.share-company,#campaign,.studio #campaign){background:var(--nr-soft);color:var(--nr-ink)}
+.nova-brand nav a[data-portal]:not([hidden]){border-color:var(--nr-line);color:var(--nr-ink);background:#fff}
+.nova-brand nav a[data-portal]:hover{background:var(--nr-soft)}
+.nova-brand :is(.tiles button[aria-pressed=true],#tabs [aria-current=true],.switcher [aria-pressed=true],.picker button[aria-pressed=true]){background:var(--nr-gold);color:var(--nr-dark);border-color:#a68a58}
+.nova-brand .tiles small,.nova-brand #advisor summary{color:var(--nr-gold)}
+.nova-brand .tiles button[aria-pressed=true] small{color:var(--nr-dark)}
+.nova-brand :is(.flow-metrics article,.flow-metrics article:first-child,.flow-metrics article:nth-child(2),#orders,#flow,.portfolio article,.nr-product){background:#fff;color:var(--nr-ink);border-color:var(--nr-line)}
+.nova-brand :is(.nr-product h2,.nr-product small,.nr-product a,.portfolio small,.feature .actions a:not(.btn),.pitch .word){color:var(--nr-accent)}
+.nova-brand :is(.nr-product p,.pitch p,.portfolio article p){color:var(--nr-muted)}
+.nova-brand :is(.project-jump a,.switcher button,.device-controls button,.picker button){background:white;color:var(--nr-ink);border-color:var(--nr-line)}
+.nova-brand :is(.project-jump a,.switcher button,.device-controls button,.picker button):hover{background:var(--nr-soft);color:var(--nr-ink)}
+.nova-brand .showroom:before,.nova-brand .devices:before{background:var(--nr-soft)}
+.nova-brand .stack-headline{background:var(--nr-paper);color:var(--nr-ink);border-color:var(--nr-line)}
+/* Scope-based quotes: three columns on wide screens, readable rows on small screens. */
+body.nova-brand .ad-pricing.ad-directory{background:var(--nr-paper);border:1px solid var(--nr-line);color:var(--nr-ink);box-shadow:none}
+body.nova-brand .ad-directory :is(h2,h3,.ad-tier-heading){color:var(--nr-ink)}
+body.nova-brand .ad-directory :is(.ad-pricing-head p,.ad-service-desc,.ad-fineprint,.ad-special p,.ad-tier li){color:var(--nr-muted)}
+body.nova-brand .ad-directory .ad-pricing-head a{color:var(--nr-accent)}
+body.nova-brand .ad-directory :is(.ad-tier,.ad-service-row,.ad-special){background:#fff;border-color:var(--nr-line);color:var(--nr-ink);box-shadow:none}
+body.nova-brand .ad-directory .ad-tier-featured{background:#fff;border:1px solid #a68a58;box-shadow:inset 0 3px 0 #a68a58}
+body.nova-brand .ad-directory .ad-tier li:before{background:#a68a58}
+body.nova-brand .ad-directory .ad-tier ul{margin-block:14px 22px}
+body.nova-brand .ad-directory .ad-request{background:var(--nr-ink);color:white;border-color:var(--nr-ink);border-radius:8px;min-height:44px;text-align:center;justify-content:center}
+body.nova-brand .ad-directory .ad-request:hover{background:var(--nr-accent);color:white;border-color:var(--nr-accent)}
+body.nova-brand .ad-directory .ad-service-row{grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(140px,.8fr)}
+body.nova-brand .ad-directory .ad-special{background:var(--nr-soft)}
+@media(max-width:850px){body.nova-brand .ad-directory .ad-service-row{grid-template-columns:minmax(0,1fr);gap:10px}body.nova-brand .ad-directory .ad-service-row .ad-request{justify-self:start}}
+/* Company home: dark ink, warm white, one restrained champagne accent. */
+body.nova-brand.nova-company-home>.nr-topnav{background:#fff;border-color:var(--nr-line);box-shadow:none}
+body.nova-brand.nova-company-home .nr-topnav .brand,body.nova-brand.nova-company-home .nr-topnav .brand svg path{color:var(--nr-ink);fill:var(--nr-ink)}
+body.nova-brand.nova-company-home .nr-topnav .nr-navlinks .nr-ai-nav{background:var(--nr-soft);color:var(--nr-ink)!important;border-color:var(--nr-line)}
+body.nova-brand.nova-company-home .nr-topnav .nr-navlinks .nr-contact-link{background:var(--nr-ink)!important;border-color:var(--nr-ink)}
+body.nova-brand.nova-company-home .nr-topnav .nr-navlinks .nr-contact-link:hover{background:var(--nr-accent)!important}
+body.nova-brand.nova-company-home .nr-topnav .langs a[aria-current]{background:var(--nr-soft);color:var(--nr-ink)}
+body.nova-brand.nova-company-home .nr-company-hero{background:var(--nr-dark);border-color:var(--nr-dark);box-shadow:none}
+body.nova-brand.nova-company-home .nr-company-hero:before{background:radial-gradient(ellipse at 100% 100%,#31556533,transparent 55%)}
+body.nova-brand.nova-company-home .nr-company-hero h1 em{color:var(--nr-gold)}
+body.nova-brand.nova-company-home .nr-company-hero .nr-eyebrow{color:var(--nr-gold)}
+body.nova-brand.nova-company-home .nr-company-hero .nr-hero-proof li:before{background:var(--nr-gold)}
+body.nova-brand.nova-company-home .nr-company-hero .nr-primary{background:var(--nr-gold);color:var(--nr-dark);border-color:var(--nr-gold)}
+body.nova-brand.nova-company-home .nr-company-hero .nr-primary:hover{background:white;color:var(--nr-dark)}
+body.nova-brand.nova-company-home .nr-company-hero .nr-secondary{background:transparent;border-color:#788b93;color:white}
+body.nova-brand.nova-company-home .nr-company-hero .nr-stage{background:#203b49;border-color:#617783}
+body.nova-brand.nova-company-home .nr-company-hero .nr-stage-tab{background:#284653;border-color:#617783;color:#fff}
+body.nova-brand.nova-company-home .nr-company-hero .nr-stage-tab[aria-pressed=true]{background:var(--nr-gold);border-color:var(--nr-gold);color:var(--nr-dark)}
+body.nova-brand.nova-company-home .nr-company-hero .nr-stage-tab:hover:not([aria-pressed=true]){background:var(--nr-accent)}
+body.nova-brand.nova-company-home .nr-company-hero .nr-stage-arrow{border-color:#8399a2;color:#fff;background:transparent}
+body.nova-brand.nova-company-home .nr-company-hero .nr-stage-arrow:hover{background:var(--nr-accent)}
+body.nova-brand.nova-company-home :is(.nr-service-card,.nr-product-tile,.nr-ai-quick,.nr-film,.nr-showcase,.project-showcase,.nr-dock-links a){background:white;border-color:var(--nr-line);box-shadow:none}
+body.nova-brand.nova-company-home :is(.nr-service-card h3,.nr-product-body h3,.nr-section-head h2,.nr-film h2){color:var(--nr-ink)}
+body.nova-brand.nova-company-home :is(.nr-service-card a,.nr-ai-quick>summary,.nr-section-kicker,.nr-product-body small){color:var(--nr-accent)}
+body.nova-brand.nova-company-home #nova-products .nr-product-tile .nr-product-visual{background:transparent;border:0;min-height:0;padding:16px 21px 0;box-shadow:none}
+body.nova-brand.nova-company-home #nova-products .nr-product-visual .nr-mini-mark{background:var(--nr-soft);border-color:var(--nr-line);color:var(--nr-ink);box-shadow:none}
+body.nova-brand.nova-company-home #nova-products .nr-product-body{padding-top:12px}
+body.nova-brand.nova-company-home .nr-product-body .nr-tile-link{background:var(--nr-soft);color:var(--nr-ink);border-color:var(--nr-line)}
+body.nova-brand.nova-company-home .nr-product-body .nr-direct-agent{background:var(--nr-ink);color:white;border-color:var(--nr-ink)}
+body.nova-brand.nova-company-home #project-picker{background:white;color:var(--nr-ink);border-color:var(--nr-line)}
+body.nova-brand.nova-company-home #project-picker :is(button,a,.nr-example){background:var(--nr-soft);color:var(--nr-ink);border-color:var(--nr-line)}
+body.nova-brand.nova-company-home #project-picker :is(button[aria-pressed=true],a){background:var(--nr-ink);color:white;border-color:var(--nr-ink)}
+body.nova-brand.nova-company-home #project-picker :is(button,a):hover{background:var(--nr-accent);color:white}
+body.nova-brand.nova-company-home :is(.nr-film,.project-showcase) :is(h2,h3,.tag){color:var(--nr-ink)}
+body.nova-brand.nova-company-home #contact{background:var(--nr-dark);color:#fff;border-color:var(--nr-dark);box-shadow:none}
+body.nova-brand.nova-company-home #contact :is(p,label){color:#e1e8ea}
+body.nova-brand.nova-company-home #contact form{background:#203b49;border-color:#617783}
+body.nova-brand.nova-company-home #contact :is(.btn,button){background:var(--nr-gold);color:var(--nr-dark);border-color:var(--nr-gold)}
+body.nova-brand.nova-company-home #contact :is(.btn,button):hover{background:white;color:var(--nr-dark)}
+body.nova-brand.nova-company-home #nr-ai-dock-toggle{background:var(--nr-ink);border-color:var(--nr-ink);box-shadow:none}
+body.nova-brand.nova-company-home #nr-ai-dock-toggle:hover{background:var(--nr-accent)}
+body.nova-brand.nova-company-home .nr-mobile-toggle:not([hidden]){background:var(--nr-soft);color:var(--nr-ink);border-color:var(--nr-line)}
+/* Small-project pages use the same palette without importing the studio layout. */
+.nova-brand:has(.quick-brief) :is(header,article,footer){border-color:var(--nr-line)}
+.nova-brand:has(.quick-brief) article{background:#fff;color:var(--nr-ink);padding:22px;border:1px solid var(--nr-line);border-radius:12px}
+.nova-brand:has(.quick-brief) article a,.nova-brand:has(.quick-brief) .quick-action{background:var(--nr-ink);color:#fff;border-color:var(--nr-ink)}
+.nova-brand:has(.quick-brief) .quick-brief{background:var(--nr-soft);color:var(--nr-ink);border-color:var(--nr-line)}
+.nova-brand:has(.quick-brief) :is(.quick-action.secondary,button.secondary){background:white;color:var(--nr-ink);border-color:var(--nr-line)}
+/* Do not change text or color of functional validation status/error badges. */
+@media print{body.nova-brand{background:white;color:black}}
+/* Supporting company pages; state-specific controls remain visually distinguishable. */
+body.nova-brand.partners .links a[aria-current]{background:var(--nr-soft);color:var(--nr-ink)}
+.nova-brand :is(.partner-example,.partner-section,.partner-grid article,.partner-steps li,.planner fieldset,.portal-panel,.portal-panel article,.portal-message){border-color:var(--nr-line)}
+.nova-brand .partner-steps li::before,.nova-brand .portal-panel b{color:var(--nr-accent)}
+.nova-brand .partner-contact{background:var(--nr-dark);color:#fff}
+.nova-brand .partner-contact p{color:#e1e8ea}
+.nova-brand .partner-contact .btn{background:var(--nr-gold);color:var(--nr-dark)}
+.nova-brand .partner-contact .btn:hover{background:white;color:var(--nr-dark)}
+.nova-brand .planner-choice:has(input:checked){background:var(--nr-soft);box-shadow:inset 3px 0 #a68a58}
+.nova-brand .planner-choice input{accent-color:var(--nr-accent)}
+.nova-brand .planner aside{background:var(--nr-soft)}
+.nova-brand .portal-request{background:var(--nr-soft);color:var(--nr-ink);border-color:var(--nr-line)}
+.nova-brand .portal-request:hover{background:var(--nr-ink);color:#fff}
+.nova-brand .quick-brief .quick-note{color:var(--nr-muted)}
+.nova-brand .quick-brief #brief-output{border-color:var(--nr-line)}
+.nova-brand #portal #notice:not(:empty){border-color:var(--nr-accent);background:var(--nr-soft);color:var(--nr-ink)}
