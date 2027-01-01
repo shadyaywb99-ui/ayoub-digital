@@ -3,7 +3,7 @@ import {projectLookup,projectAudit,compareProjectFiles} from './agent-project-v1
 import {searchProvider,evidenceText} from './research-core.mjs';
 import {makeWorkbook,makeDeck,makeDocument} from './agent-office-v1.mjs?v=56.1';
 import {makeRasterPdf} from './agent-pdf-v1.mjs?v=56.1';
-import {tableStatistics,formatExecution} from './agent-skills-v2.mjs';
+import {tableStatistics,formatExecution} from './agent-skills-v2.mjs?v=61.1';
 import {csvToJson,jsonToCsv,verifyDataArtifact} from './agent-data-v1.mjs';
 import {localStats,extractSummary,formatJSON,searchURL} from './hub-core-v4.mjs';
 export const TOOL_IDS=Object.freeze(['inspect','digest','json','csv','search','email','website','checklist','codecheck','csv-to-json','json-to-csv','stats','js-run','xlsx','pptx','docx','pdf','public-research','project-search','project-audit','project-compare','ai']);

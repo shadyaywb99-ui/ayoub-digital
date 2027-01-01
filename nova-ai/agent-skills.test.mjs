@@ -52,3 +52,14 @@ test('actual assertion failure is retained, exports evidence and never counted a
 test('timeouts and unavailable runner are correctly identified',()=>{
  for(const status of ['timeout','unavailable','outputLimit','cancelled']){const r=formatExecution({status,events:[]});assert(r.executionFailed);assert.match(r.text,/Unavailable/)}
 });
+
+test('execution report contains actual bounded events and runner counts, including failures',()=>{
+ const out=formatExecution({status:'failed',passed:1,failed:1,events:[{kind:'pass',text:'tests/one.js :: works'},{kind:'fail',text:'tests/two.js :: wrong'},{kind:'bogus',text:'ignored'}]});
+ const report=JSON.parse(out.executionReport.content);assert.equal(out.executionFailed,true);assert.equal(report.schema,'nova-javascript-execution-v1');
+ assert.deepEqual(report.reportedTests,{passed:1,failed:1});assert.equal(report.testEventsMatchCounts,true);
+ assert.equal(report.eventListLocallyOmitted,true);assert.equal(report.events.length,2);
+ const partial=JSON.parse(formatExecution({status:'timeout',events:[{kind:'pass',text:'early'}]}).executionReport.content);
+ assert.equal(partial.reportedTests,null);assert.equal(partial.testEventsMatchCounts,false);
+ const huge=JSON.parse(formatExecution({status:'done',passed:0,failed:0,events:Array.from({length:80},()=>({kind:'log',text:'\u0000'.repeat(1600)}))}).executionReport.content);
+ assert.ok(huge.eventListLocallyOmitted);assert.ok(JSON.stringify(huge).length<120000);
+});

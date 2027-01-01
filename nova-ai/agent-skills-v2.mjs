@@ -35,5 +35,23 @@ export function formatExecution(execution,lang='en'){
  const labels={done:['Completed','اكتمل'],failed:['Code or tests failed','فشل الكود أو الاختبارات'],timeout:['Time limit','تجاوز المهلة'],cancelled:['Cancelled','ملغى'],outputLimit:['Output limit','تجاوز حد المخرجات'],unavailable:['Runner unavailable','المشغّل غير متاح'],invalid:['Invalid code/input','كود أو مدخلات غير صحيحة'],busy:['Runner busy','المشغّل مشغول']};
  const logs=(Array.isArray(execution?.events)?execution.events:[]).slice(0,80).map(x=>'['+String(x?.kind||'output').slice(0,20)+'] '+String(x?.text||'').slice(0,1600)).join('\n').slice(0,30000);
  const text=[tr(lang,'Local JavaScript run — isolated worker','تشغيل JavaScript محلي — عامل معزول'),tr(lang,...labels[status]),tr(lang,'Tests reported by code runner: ','نتائج الاختبارات المُبلّغ عنها من المشغّل: ')+(testCounts?passed+' '+tr(lang,'passed','ناجحة')+' / '+failed+' '+tr(lang,'failed','فاشلة'):tr(lang,'Unavailable','غير متاحة')),tr(lang,'Only the supplied tests ran; this does not prove correctness or safety. No external actions were executed.','شُغّلت الاختبارات المرفقة فقط؛ هذا لا يثبت صحة الكود أو أمانه. لم تُنفّذ إجراءات خارجية.'),String(execution?.message||'').slice(0,400),logs].filter(Boolean).join('\n');
- return {text,executionFailed:status!=='done'||!testCounts||failed>0,file:{name:'nova-execution-log.txt',type:'text/plain',content:text}};
+ // Machine-readable evidence from actual runner messages, not model-generated
+ // test claims. Keep bounded data and distinguish runner counts from visible events.
+ const events=[],allowedKinds=new Set(['log','warn','error','pass','fail','result']);
+ const raw=Array.isArray(execution?.events)?execution.events:[];
+ let budget=80000,omitted=raw.length>80;
+ for(const x of raw.slice(0,80)){
+  if(!x||!allowedKinds.has(x.kind)||typeof x.text!=='string'){omitted=true;continue}
+  const event={kind:x.kind,text:x.text.slice(0,1600)};
+  const cost=JSON.stringify(event).length;
+  if(cost>budget){omitted=true;break}
+  if(x.text.length>1600)omitted=true;
+  budget-=cost;events.push(event);
+ }
+ const observed={passed:events.filter(e=>e.kind==='pass').length,failed:events.filter(e=>e.kind==='fail').length};
+ const report={schema:'nova-javascript-execution-v1',status,reportedTests:testCounts?{passed,failed}:null,observedTests:observed,
+  testEventsMatchCounts:testCounts&&observed.passed===passed&&observed.failed===failed,
+  eventListLocallyOmitted:omitted,events,message:typeof execution?.message==='string'?execution.message.slice(0,400):'',
+  note:'Runner-reported results for supplied code only. Events may be limited by the runner. Not proof of correctness or security.'};
+ return {text,executionFailed:status!=='done'||!testCounts||failed>0,file:{name:'nova-execution-log.txt',type:'text/plain',content:text},executionReport:{name:'nova-execution-results.json',type:'application/json',content:JSON.stringify(report)}};
 }
