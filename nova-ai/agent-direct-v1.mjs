@@ -28,7 +28,12 @@ export function directTask(state,recipe=null){
   return {mode:'research',plan:['public-research',...(state.cloud?['ai']:[])]};
  }
  // General conversation and new code questions need generation, not checklists.
- if(!state.cloud&&selected==='general'&&!requestedFiles(state.goal).length&&!/\b(?:plan|checklist|organize|organise)\b|خطة|خطط|قائمة مهام|نظّم|نظم|رتّب|رتب/iu.test(state.goal))return {mode:selected,plan:[],needsCloud:true};
+ if(!state.cloud){
+  const outputs=requestedFiles(state.goal),hasInput=!!state.context?.trim();
+  const openEnded=selected==='general'&&!outputs.length&&!/\b(?:plan|checklist|organize|organise)\b|خطة|خطط|قائمة مهام|نظّم|نظم|رتّب|رتب/iu.test(state.goal);
+  const generateCode=selected==='coding'&&!hasInput&&!/\b(?:run|execute|test)\b|شغّل|شغل|نفذ|نفّذ|اختبر/iu.test(state.goal);
+  if(openEnded||generateCode||(outputs.length&&!hasInput))return {mode:selected,plan:[],needsCloud:true};
+ }
  if(state.cloud&&!requestedFiles(state.goal).length&&
    (selected==='general'||(!state.context?.trim()&&['analyze','coding','website'].includes(selected))))
   return {mode:selected,plan:['ai']};
