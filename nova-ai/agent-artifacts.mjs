@@ -1,5 +1,5 @@
 import {codeArtifacts,makeZip,LIMITS,validPath} from './studio-core.mjs?v=56.1';
-import {exportRun} from './agent-engine.mjs?v=61.1';
+import {exportRun} from './agent-engine.mjs?v=69.1';
 import {makeDocx} from './document-export.mjs';
 
 const binaryTypes=new Map([['xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],['pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation'],['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],['pdf','application/pdf']]);
