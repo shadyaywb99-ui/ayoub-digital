@@ -66,7 +66,7 @@ export function normalizeResults(provider,data,lang='en',query=''){
   if(!Array.isArray(data?.hits))throw Error('INVALID_RESPONSE');const out=[],seen=new Set(),{remote}=jobTerms(query);
   for(const x of data.hits.slice(0,12)){
    const id=String(x?.objectID||''),body=plain(x?.comment_text,1800).replace(/[\w.+%-]+@[\w.-]+\.[a-z]{2,}/ig,'[email]');
-   if(!/^\d+$/.test(id)||seen.has(id)||body.length<25||remote&&!/\bremote\b/i.test(body))continue;
+   if(!/^\d+$/.test(id)||seen.has(id)||body.length<25||/^(?:closed|filled|no longer accepting|position filled|applications closed)\b/i.test(body)||remote&&!/\bremote\b/i.test(body))continue;
    seen.add(id);const title=body.split(/\s*\|\s*/).slice(0,2).join(' · ').slice(0,145);const date=clean(x?.created_at,10);
    out.push({provider:'hiring',id,title,url:'https://news.ycombinator.com/item?id='+id,detail:date+' · '+(lang==='ar'?'إعلان مجتمعي غير متحقق':'Unverified community posting'),type:'community hiring post',authors:[],year:'',excerpt:body.slice(0,320)});
    if(out.length>=8)break;
