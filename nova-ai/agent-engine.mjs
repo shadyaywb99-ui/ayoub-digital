@@ -1,3 +1,4 @@
+import {projectPatchRequest,parseProjectPatch} from './agent-project-edit-v1.mjs?v=59.1';
 import {projectLookup,projectAudit,compareProjectFiles} from './agent-project-v1.mjs?v=58.1';
 import {searchProvider,evidenceText} from './research-core.mjs';
 import {makeWorkbook,makeDeck,makeDocument} from './agent-office-v1.mjs?v=56.1';
@@ -70,7 +71,8 @@ export function selectMode(goal,context='',mode='auto'){
  if(/summari[sz]|summary|analy[sz]|ملخص|تلخيص|تحليل|حلل|اختصر/.test(s))return 'analyze';
  return 'general';
 }
-export function localPlan({goal,context='',mode='auto',cloud=false,projectFiles=[]}){
+export function localPlan({goal,context='',mode='auto',cloud=false,projectFiles=[],projectPatch=false}){
+ if(projectPatch&&cloud&&Array.isArray(projectFiles)&&projectFiles.length)return ['ai'];
  if(Array.isArray(projectFiles)&&projectFiles.length){
   const g=String(goal).toLowerCase();
   const id=/\b(?:compare|diff|difference)\b|مقارن|فرق بين|قارن/.test(g)?'project-compare':/\b(?:audit|review|inspect|inventory|dependencies|dependency)\b|جرد|مراجع|راجع|فحص|افحص|تدقيق|اعتماديات/.test(g)?'project-audit':'project-search';
@@ -229,7 +231,7 @@ export async function executeTool(tool,state,{generate,signal,runJavaScript,rese
  case 'email':return {text:draftFor(goal,context,lang)};
  case 'checklist':return {text:listFor(goal,lang)};
  case 'website':{const content=websitePrototype(goal,context,lang);return {text:tr(lang,'Static HTML prototype built locally. Preview and download are available; no publishing, backend or interactive script is included.','تم إنشاء نموذج HTML ثابت محلياً. يمكنك معاينته وتنزيله؛ لا يتضمن نشرًا أو خادمًا أو سكربتات تفاعلية.'),file:{name:'nova-prototype.html',type:'text/html',content},preview:content};}
- case 'ai':{if(!generate)throw Error('CLOUD_REQUIRED');const answer=await generate(generationPrompt({goal,context,memory,results,mode,history}),signal);if(signal?.aborted)throw new DOMException('Aborted','AbortError');if(typeof answer!=='string'||!answer.trim())throw Error('NO_RESULT');const output=requestedFiles(goal);if(!context.trim()&&output.length===1){const id=output[0];try{const raw=['xlsx','pptx'].includes(id)?unwrapDataDraft(answer):answer;if(id==='xlsx'||id==='pptx'){const parsed=JSON.parse(raw);if(id==='xlsx'?!Array.isArray(parsed):!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!Array.isArray(parsed.slides))throw Error('INVALID_DRAFT')}const artifact=await createFileSkill(id,raw,goal,lang,signal);return {...artifact,text:artifact.text+'\n'+tr(lang,'AI-generated draft; check facts and content before use.','مسودة بالذكاء الاصطناعي؛ راجع الحقائق والمحتوى قبل الاستخدام.'),cloud:true}}catch(e){if(signal?.aborted)throw e;return {text:tr(lang,'AI draft received, but the file could not be created. Review and supply structured notes/data.','وصلت مسودة الذكاء الاصطناعي لكن تعذّر إنشاء الملف. راجعها وأضف ملاحظات أو بيانات منظمة.')+'\n\n'+answer,cloud:true,executionFailed:true}}}return {text:answer,cloud:true};}
+ case 'ai':{if(!generate)throw Error('CLOUD_REQUIRED');if(state.projectPatch===true){const request=projectPatchRequest(state.projectFiles||[],goal,state.projectSelected||'');const answer=await generate(request.prompt,signal);if(signal?.aborted)throw new DOMException('Aborted','AbortError');return parseProjectPatch(answer,state.projectFiles||[],request,lang)}const answer=await generate(generationPrompt({goal,context,memory,results,mode,history}),signal);if(signal?.aborted)throw new DOMException('Aborted','AbortError');if(typeof answer!=='string'||!answer.trim())throw Error('NO_RESULT');const output=requestedFiles(goal);if(!context.trim()&&output.length===1){const id=output[0];try{const raw=['xlsx','pptx'].includes(id)?unwrapDataDraft(answer):answer;if(id==='xlsx'||id==='pptx'){const parsed=JSON.parse(raw);if(id==='xlsx'?!Array.isArray(parsed):!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!Array.isArray(parsed.slides))throw Error('INVALID_DRAFT')}const artifact=await createFileSkill(id,raw,goal,lang,signal);return {...artifact,text:artifact.text+'\n'+tr(lang,'AI-generated draft; check facts and content before use.','مسودة بالذكاء الاصطناعي؛ راجع الحقائق والمحتوى قبل الاستخدام.'),cloud:true}}catch(e){if(signal?.aborted)throw e;return {text:tr(lang,'AI draft received, but the file could not be created. Review and supply structured notes/data.','وصلت مسودة الذكاء الاصطناعي لكن تعذّر إنشاء الملف. راجعها وأضف ملاحظات أو بيانات منظمة.')+'\n\n'+answer,cloud:true,executionFailed:true}}}return {text:answer,cloud:true};}
  }
 }
 // Verify data integrity by re-parsing outputs. Other results require human review.
