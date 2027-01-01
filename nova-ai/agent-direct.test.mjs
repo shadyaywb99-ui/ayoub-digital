@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {directTask,explicitResearch,publicQuery} from './agent-direct-v1.mjs';
-import {runPlan,generationPrompt} from './agent-engine.mjs?v=64.1';
+import {runPlan,generationPrompt} from './agent-engine.mjs?v=64.2';
 import {queryURL,normalizeResults,researchEvidence,searchProvider} from './research-core.mjs?v=64.1';
 
 test('one-send research overrides website, coding and job subject keywords',()=>{
@@ -46,4 +46,13 @@ test('Wiki snippets and available publication abstracts are text only and eviden
 test('public fetch does not transmit credentials or referrer; errors remain errors',async()=>{
  const result=await searchProvider('github','React','en',{fetcher:async(url,opts)=>{assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');return new Response(JSON.stringify({items:[{full_name:'sample/react'}]}))}});
  assert.equal(result[0].title,'sample/react');await assert.rejects(searchProvider('github','React','en',{fetcher:async()=>new Response('limited',{status:429})}));
+});
+
+test('unavailable external provider produces a visible manual fallback, never a successful retrieval',async()=>{
+ const state={goal:'Find GitHub repositories for React',researchQuery:'React',researchApproved:true};
+ const result=await runPlan(['public-research'],state,{researchProvider:async()=>{throw Error('HTTP_403')}});
+ assert.equal(result[0].status,'failed');assert.equal(result[0].error,'RESEARCH_UNAVAILABLE');
+ assert.match(result[0].result.text,/not retrieved evidence/);assert.match(result[0].result.text,/GitHub: HTTP 403/);
+ const u=new URL(result[0].result.links[0].url);assert.equal(u.origin,'https://github.com');assert.equal(u.searchParams.get('q'),'React');
+ assert.equal(result[0].result.file,undefined);
 });
