@@ -1,7 +1,8 @@
+import {documentRequest} from './agent-document-search-v1.mjs?v=73.1';
 import {publicReadInput} from './agent-public-reader-v1.mjs?v=71.1';
 import {wantsChart} from './agent-chart-v1.mjs?v=72.1';
 import {researchOutputFormats,searchTopic} from './agent-research-delivery-v1.mjs?v=69.1';
-import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=72.1';
+import {localPlan,selectMode,requestedFiles} from './agent-engine.mjs?v=73.1';
 
 // Explicit public-search requests take precedence over subject words such as
 // "website", "code" and "jobs", without treating file/project searches as web searches.
@@ -30,6 +31,7 @@ export function directTask(state,recipe=null){
  const semantic=/^(?:(?:please|بدي منك|بدي ياك|لو سمحت)\s+)*(?:explain|teach|tell me|what is|what are|how (?:do|can|does|to)|why|help me|write (?:an? )?(?:email|message|story|proposal)|draft (?:an? )?(?:email|message|proposal)|اشرح(?:\s*لي)?|فسر(?:\s*لي)?|فهمني|علمني|شو|كيف|ليش|لماذا|ما هو|ما هي|ساعدني|اكتب\s*(?:لي)?\s*(?:رسالة|إيميل|ايميل|قصة|عرض|رد))(?=[\s:،,-]|$)/iu.test(String(state.goal).trim());
  if(state.projectPatch||state.projectFiles?.length)return {mode:selected,plan:localPlan({...state,mode:selected})};
  if(publicReadInput(state.goal))return {mode:'research',plan:['public-read',...(state.cloud?['ai']:[])]};
+ if(!state.image&&documentRequest(state.goal)&&!requestedFiles(state.goal).length&&(state.context?.trim()||!researchOutputFormats(state.goal).length))return {mode:'analyze',plan:['document-search',...(state.cloud?['ai']:[])]};
  if(!explicit&&wantsChart(state.goal))return {mode:'data',plan:['chart']};
  // Preserve concrete conversion and file requests in other modes. Public
  // searches use actual retrieval, not just links, unless a file workflow was chosen.
